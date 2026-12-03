@@ -41,13 +41,55 @@ def get_geodetic_operations() -> Dict[str, List[str]]:
         ]
     }
 
+def _build_transformer(source_crs: str, target_crs: str) -> tuple[Any, bool]:
+    """Build a Transformer, preferring non-ballpark coordinate operations."""
+    from pyproj import Transformer
+    from pyproj.exceptions import ProjError
+
+    try:
+        return (
+            Transformer.from_crs(
+                source_crs, target_crs, always_xy=True, allow_ballpark=False
+            ),
+            False,
+        )
+    except ProjError:
+        transformer = Transformer.from_crs(
+            source_crs, target_crs, always_xy=True, allow_ballpark=True
+        )
+        logger.warning(
+            "Using ballpark CRS transform from %s to %s: %s",
+            source_crs,
+            target_crs,
+            transformer.description,
+        )
+        return transformer, True
+
+
+def _transform_metadata(transformer: Any, ballpark: bool, verb: str) -> Dict[str, Any]:
+    """Format accuracy, description, and ballpark warning fields for CRS transforms."""
+    accuracy = transformer.accuracy
+    accuracy_m = float(accuracy) if accuracy is not None and accuracy >= 0 else None
+    message = f"{verb} successfully"
+    if ballpark:
+        message = (
+            f"{verb} using a ballpark fallback "
+            "(no accurate datum transformation available; results may be imprecise)"
+        )
+    return {
+        "ballpark": ballpark,
+        "accuracy_m": accuracy_m,
+        "transform_description": transformer.description,
+        "message": message,
+    }
+
+
 @gis_mcp.tool()
 def transform_coordinates(coordinates: List[float], source_crs: str, 
                         target_crs: str) -> Dict[str, Any]:
     """Transform coordinates between CRS."""
     try:
-        from pyproj import Transformer
-        transformer = Transformer.from_crs(source_crs, target_crs, always_xy=True)
+        transformer, ballpark = _build_transformer(source_crs, target_crs)
         x, y = coordinates
         x_transformed, y_transformed = transformer.transform(x, y)
         return {
@@ -55,7 +97,7 @@ def transform_coordinates(coordinates: List[float], source_crs: str,
             "coordinates": [x_transformed, y_transformed],
             "source_crs": source_crs,
             "target_crs": target_crs,
-            "message": "Coordinates transformed successfully"
+            **_transform_metadata(transformer, ballpark, "Coordinates transformed"),
         }
     except Exception as e:
         logger.error(f"Error transforming coordinates: {str(e)}")
@@ -68,16 +110,15 @@ def project_geometry(geometry: str, source_crs: str,
     try:
         from shapely import wkt
         from shapely.ops import transform
-        from pyproj import Transformer
         geom = wkt.loads(geometry)
-        transformer = Transformer.from_crs(source_crs, target_crs, always_xy=True)
+        transformer, ballpark = _build_transformer(source_crs, target_crs)
         projected = transform(transformer.transform, geom)
         return {
             "status": "success",
             "geometry": projected.wkt,
             "source_crs": source_crs,
             "target_crs": target_crs,
-            "message": "Geometry projected successfully"
+            **_transform_metadata(transformer, ballpark, "Geometry projected"),
         }
     except Exception as e:
         logger.error(f"Error projecting geometry: {str(e)}")
