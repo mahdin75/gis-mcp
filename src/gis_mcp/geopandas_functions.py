@@ -5,7 +5,7 @@ from typing import Any, Dict, List, Optional
 from .mcp import gis_mcp
 from .storage_config import resolve_path
 from .compact import vector_preview
-from .gdf_cache import read_vector
+from .gdf_cache import list_vector_layers, read_vector
 import geopandas as gpd
 import pandas as pd
 
@@ -50,13 +50,25 @@ def read_file_gpd(
     precision: Optional[int] = None,
     bbox: Optional[str] = None,
     simplify: Optional[float] = None,
+    layer: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Summarize a vector file: row count, columns, CRS, bounds, and a short attribute preview."""
     try:
         if not os.path.exists(file_path):
             raise FileNotFoundError(f"File not found: {file_path}")
 
-        gdf = read_vector(file_path)
+        available_layers = list_vector_layers(file_path)
+        if layer is not None and available_layers and layer not in available_layers:
+            return {
+                "status": "error",
+                "available_layers": available_layers,
+                "message": f"Layer '{layer}' not found. Available layers: {available_layers}",
+            }
+
+        gdf = read_vector(file_path, layer=layer)
+        selected_layer = (
+            layer if layer is not None else (available_layers[0] if available_layers else None)
+        )
         page = vector_preview(
             gdf,
             max_features=max_features,
@@ -68,8 +80,14 @@ def read_file_gpd(
             simplify=simplify,
         )
 
+        message = f"File loaded successfully with {len(gdf)} rows and {gdf.shape[1]} columns"
+        if layer is None and len(available_layers) > 1:
+            message += f" (layer '{selected_layer}'; available layers: {available_layers})"
+
         return {
             "status": "success",
+            "layer": selected_layer,
+            "available_layers": available_layers,
             "columns": list(gdf.columns),
             "column_types": gdf.dtypes.astype(str).to_dict(),
             "num_rows": len(gdf),
@@ -81,7 +99,7 @@ def read_file_gpd(
             "offset": page["offset"],
             "matched": page["matched"],
             "truncated": page["truncated"],
-            "message": f"File loaded successfully with {len(gdf)} rows and {gdf.shape[1]} columns",
+            "message": message,
         }
 
     except Exception as e:
