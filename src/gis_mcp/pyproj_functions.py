@@ -68,8 +68,18 @@ def _build_transformer(source_crs: str, target_crs: str) -> tuple[Any, bool]:
 
 def _transform_metadata(transformer: Any, ballpark: bool, verb: str) -> Dict[str, Any]:
     """Format accuracy, description, and ballpark warning fields for CRS transforms."""
-    accuracy = transformer.accuracy
+    op = transformer
+    try:
+        op = transformer.get_last_used_operation()
+    except Exception:
+        pass
+
+    accuracy = op.accuracy
     accuracy_m = float(accuracy) if accuracy is not None and accuracy >= 0 else None
+    description = op.description
+    if description == "unavailable until proj_trans is called":
+        description = None
+
     message = f"{verb} successfully"
     if ballpark:
         message = (
@@ -79,7 +89,7 @@ def _transform_metadata(transformer: Any, ballpark: bool, verb: str) -> Dict[str
     return {
         "ballpark": ballpark,
         "accuracy_m": accuracy_m,
-        "transform_description": transformer.description,
+        "transform_description": description,
         "message": message,
     }
 

@@ -120,6 +120,43 @@ class TestCoordinateTransformations:
             assert geom_res["accuracy_m"] is None
             assert "ballpark" in geom_res["message"].lower()
 
+    @pytest.mark.asyncio
+    async def test_multi_operation_crs_uses_last_used_operation_and_handles_empty(self):
+        """EPSG:27700 -> EPSG:4326 resolves last used operation metadata; POINT EMPTY does not crash."""
+        async with Client(gis_mcp) as client:
+            res = get_result_data(
+                await client.call_tool(
+                    "transform_coordinates",
+                    {
+                        "coordinates": [530000.0, 180000.0],
+                        "source_crs": "EPSG:27700",
+                        "target_crs": "EPSG:4326",
+                    },
+                )
+            )
+            assert res["status"] == "success"
+            assert res["ballpark"] is False
+            assert res["accuracy_m"] is not None
+            assert res["accuracy_m"] >= 0
+            assert res["transform_description"] is not None
+            assert "unavailable" not in res["transform_description"].lower()
+
+            empty_res = get_result_data(
+                await client.call_tool(
+                    "project_geometry",
+                    {
+                        "geometry": "POINT EMPTY",
+                        "source_crs": "EPSG:27700",
+                        "target_crs": "EPSG:4326",
+                    },
+                )
+            )
+            assert empty_res["status"] == "success"
+            assert empty_res["geometry"] == "POINT EMPTY"
+            assert empty_res["ballpark"] is False
+            assert empty_res["accuracy_m"] is None
+            assert empty_res["transform_description"] is None
+
 
 class TestCRSInformation:
     """Test CRS information operations."""

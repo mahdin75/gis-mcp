@@ -429,12 +429,18 @@ class TestRasterAnalysis:
             assert res["status"] == "success"
 
             with rasterio.open(ndvi_path) as out:
-                assert np.isnan(out.nodata)
+                assert out.nodata == -9999.0
                 arr = out.read(1)
-                assert np.isnan(arr[0, 0])
+                assert arr[0, 0] == -9999.0
                 assert arr[0, 1] == pytest.approx(0.6, abs=1e-5)
                 assert arr[1, 0] == pytest.approx(0.0, abs=1e-5)
                 assert arr[1, 1] == pytest.approx(0.6, abs=1e-5)
+
+            meta_res = get_result_data(
+                await client.call_tool("metadata_raster", {"path_or_url": ndvi_path})
+            )
+            assert meta_res["status"] == "success"
+            json.dumps(meta_res, allow_nan=False)
 
             stats_res = get_result_data(
                 await client.call_tool("raster_band_statistics", {"source": ndvi_path})

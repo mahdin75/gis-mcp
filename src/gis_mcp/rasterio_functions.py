@@ -1169,8 +1169,16 @@ def compute_ndvi(
             profile = src.profile.copy()
             profile.update(dtype="float32", count=1)
             if np.any(mask) or src.nodata is not None:
-                ndvi[mask] = np.nan
-                profile["nodata"] = float("nan")
+                if (
+                    src.nodata is not None
+                    and np.isfinite(src.nodata)
+                    and (src.nodata < -1.0 or src.nodata > 1.0)
+                ):
+                    out_nodata = float(src.nodata)
+                else:
+                    out_nodata = -9999.0
+                ndvi[mask] = out_nodata
+                profile["nodata"] = out_nodata
 
         os.makedirs(os.path.dirname(dst_path) or ".", exist_ok=True)
 
