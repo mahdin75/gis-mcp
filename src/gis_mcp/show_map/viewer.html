@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GIS MCP Map</title>
+<style>/*__LEAFLET_CSS__*/</style>
+<style>
+  :root {
+    --panel-bg: rgba(255, 255, 255, 0.95);
+    --panel-fg: #1f2937;
+    --panel-muted: #6b7280;
+    --panel-border: rgba(0, 0, 0, 0.15);
+    --map-height: 420px;
+  }
+  :root[data-theme="dark"] {
+    --panel-bg: rgba(31, 41, 55, 0.95);
+    --panel-fg: #f3f4f6;
+    --panel-muted: #9ca3af;
+    --panel-border: rgba(255, 255, 255, 0.2);
+  }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 13px;
+  }
+  #root {
+    position: relative;
+    width: 100%;
+    height: var(--map-height);
+    overflow: hidden;
+    background: #e5e7eb;
+  }
+  #map { position: absolute; inset: 0; }
+  .panel {
+    position: absolute;
+    z-index: 1000;
+    background: var(--panel-bg);
+    color: var(--panel-fg);
+    border: 1px solid var(--panel-border);
+    border-radius: 6px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+  }
+  #status {
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    padding: 8px 12px;
+    max-width: 80%;
+    text-align: center;
+  }
+  #legend {
+    right: 10px;
+    bottom: 24px;
+    padding: 6px 8px;
+    max-width: min(240px, 60%);
+    max-height: 45%;
+    overflow: auto;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 0;
+    cursor: pointer;
+  }
+  .legend-item input { margin: 0; }
+  .swatch {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    border: 1px solid rgba(0, 0, 0, 0.3);
+  }
+  .legend-name { overflow-wrap: anywhere; }
+  #mode {
+    right: 10px;
+    top: 10px;
+    padding: 4px 8px;
+    font: inherit;
+    cursor: pointer;
+  }
+  [hidden] { display: none !important; }
+  .popup { max-height: 220px; overflow: auto; }
+  .popup-title { font-weight: 600; margin-bottom: 4px; overflow-wrap: anywhere; }
+  .popup table { border-collapse: collapse; }
+  .popup th, .popup td {
+    text-align: left;
+    vertical-align: top;
+    padding: 1px 6px 1px 0;
+    overflow-wrap: anywhere;
+  }
+  .popup th { color: #6b7280; font-weight: 500; }
+</style>
+</head>
+<body>
+<div id="root">
+  <div id="map"></div>
+  <div id="status" class="panel">Loading map…</div>
+  <div id="legend" class="panel" hidden></div>
+  <button id="mode" class="panel" type="button" hidden>Fullscreen</button>
+</div>
+<script>/*__LEAFLET_JS__*/</script>
+<script>
+(function () {
+  "use strict";
+
+  var META_KEY = "gis-mcp/map";
+  var PROTOCOL_VERSION = "2026-01-26";
+  var INLINE_HEIGHT = 420;
+  var COLOR_PATTERN = /^(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{6}|[a-zA-Z]{3,20})$/;
+
+  var root = document.getElementById("root");
+  var statusEl = document.getElementById("status");
+  var legendEl = document.getElementById("legend");
+  var modeButton = document.getElementById("mode");
+
+  var hostContext = {};
+  var pending = {};
+  var nextId = 1;
+  var lastSize = "";
+  var overlays = [];
+  var dataBounds = null;
+
+  var map = L.map("map", { zoomControl: true, worldCopyJump: true }).setView([20, 0], 2);
+  map.attributionControl.setPrefix("Leaflet");
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: "&copy; OpenStreetMap contributors",
+    referrerPolicy: "strict-origin-when-cross-origin"
+  }).addTo(map);
+
+  function send(message) {
+    message.jsonrpc = "2.0";
+    window.parent.postMessage(message, "*");
+  }
+
+  function request(method, params) {
+    var id = nextId++;
+    return new Promise(function (resolve, reject) {
+      pending[id] = { resolve: resolve, reject: reject };
+      send({ id: id, method: method, params: params });
+    });
+  }
+
+  function notify(method, params) {
+    send({ method: method, params: params || {} });
+  }
+
+  function setStatus(text) {
+    statusEl.textContent = text || "";
+    statusEl.hidden = !text;
+  }
+
+  function applyLayout() {
+    var dims = hostContext.containerDimensions || {};
+    var fullscreen = hostContext.displayMode === "fullscreen";
+    var height;
+    if (typeof dims.height === "number") {
+      height = dims.height;
+    } else if (fullscreen) {
+      height = window.innerHeight;
+    } else {
+      height = INLINE_HEIGHT;
+      if (typeof dims.maxHeight === "number" && dims.maxHeight > 0) {
+        height = Math.min(height, dims.maxHeight);
+      }
+    }
+    root.style.setProperty("--map-height", height + "px");
+    document.documentElement.setAttribute("data-theme", hostContext.theme === "dark" ? "dark" : "light");
+
+    var modes = hostContext.availableDisplayModes || [];
+    var target = fullscreen ? "inline" : "fullscreen";
+    modeButton.hidden = modes.indexOf(target) === -1;
+    modeButton.textContent = fullscreen ? "Exit fullscreen" : "Fullscreen";
+
+    map.invalidateSize();
+    reportSize();
+  }
+
+  function reportSize() {
+    var dims = hostContext.containerDimensions || {};
+    if (typeof dims.height === "number" || hostContext.displayMode === "fullscreen") return;
+    var rect = root.getBoundingClientRect();
+    var width = Math.ceil(rect.width);
+    var height = Math.ceil(rect.height);
+    var key = width + "x" + height;
+    if (key === lastSize) return;
+    lastSize = key;
+    notify("ui/notifications/size-changed", { width: width, height: height });
+  }
+
+  function updateContext(context) {
+    if (!context) return;
+    var previousMode = hostContext.displayMode;
+    Object.keys(context).forEach(function (key) { hostContext[key] = context[key]; });
+    applyLayout();
+    if (dataBounds && previousMode !== hostContext.displayMode) {
+      setTimeout(function () {
+        map.invalidateSize();
+        fitData();
+      }, 150);
+    }
+  }
+
+  function fitData() {
+    if (!dataBounds || !dataBounds.isValid()) return;
+    map.fitBounds(dataBounds, { padding: [24, 24], maxZoom: 16 });
+  }
+
+  function toLatLngBounds(bounds) {
+    if (!Array.isArray(bounds) || bounds.length !== 4) return null;
+    return L.latLngBounds([bounds[1], bounds[0]], [bounds[3], bounds[2]]);
+  }
+
+  function buildPopup(layerName, properties) {
+    var popup = document.createElement("div");
+    popup.className = "popup";
+    var title = document.createElement("div");
+    title.className = "popup-title";
+    title.textContent = layerName;
+    popup.appendChild(title);
+
+    var keys = Object.keys(properties || {});
+    if (keys.length) {
+      var table = document.createElement("table");
+      keys.forEach(function (key) {
+        var row = table.insertRow();
+        var th = document.createElement("th");
+        th.textContent = key;
+        row.appendChild(th);
+        var td = row.insertCell();
+        td.textContent = String(properties[key]);
+      });
+      popup.appendChild(table);
+    }
+    return popup;
+  }
+
+  function clearLayers() {
+    overlays.forEach(function (overlay) { map.removeLayer(overlay); });
+    overlays = [];
+    legendEl.replaceChildren();
+    legendEl.hidden = true;
+    dataBounds = null;
+  }
+
+  function addLegendItem(name, color, overlay) {
+    var item = document.createElement("label");
+    item.className = "legend-item";
+    var checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = true;
+    checkbox.addEventListener("change", function () {
+      if (checkbox.checked) overlay.addTo(map);
+      else map.removeLayer(overlay);
+    });
+    var swatch = document.createElement("span");
+    swatch.className = "swatch";
+    swatch.style.backgroundColor = color;
+    var label = document.createElement("span");
+    label.className = "legend-name";
+    label.textContent = name;
+    item.append(checkbox, swatch, label);
+    legendEl.appendChild(item);
+  }
+
+  function drawRank(geojson) {
+    var first = geojson && geojson.features && geojson.features[0];
+    var type = first && first.geometry ? first.geometry.type : "";
+    if (type.indexOf("Polygon") !== -1) return 0;
+    if (type.indexOf("Point") !== -1) return 2;
+    return 1;
+  }
+
+  function render(payload) {
+    clearLayers();
+    var ranked = [];
+    (payload.layers || []).forEach(function (layer) {
+      var name = String(layer.name == null ? "Layer" : layer.name);
+      var color = COLOR_PATTERN.test(String(layer.color)) ? String(layer.color) : "#2563eb";
+      var style = { color: color, weight: 3, opacity: 0.9, fillColor: color, fillOpacity: 0.25 };
+      var pointStyle = { radius: 6, color: "#ffffff", weight: 1.5, fillColor: color, fillOpacity: 0.95 };
+      var overlay = L.geoJSON(layer.geojson, {
+        style: function (feature) {
+          var type = feature && feature.geometry ? feature.geometry.type : "";
+          return type === "Point" || type === "MultiPoint" ? pointStyle : style;
+        },
+        pointToLayer: function (feature, latlng) {
+          return L.circleMarker(latlng, pointStyle);
+        },
+        onEachFeature: function (feature, featureLayer) {
+          featureLayer.bindPopup(function () { return buildPopup(name, feature.properties); }, { maxWidth: 280 });
+        }
+      }).addTo(map);
+      overlays.push(overlay);
+      ranked.push({ overlay: overlay, rank: drawRank(layer.geojson) });
+      addLegendItem(name, color, overlay);
+    });
+    // Keep lines and points above polygons so they stay clickable.
+    ranked.sort(function (a, b) { return a.rank - b.rank; });
+    ranked.forEach(function (item) { item.overlay.bringToFront(); });
+    legendEl.hidden = overlays.length === 0;
+    dataBounds = toLatLngBounds(payload.bounds);
+    map.invalidateSize();
+    fitData();
+    setStatus(overlays.length ? "" : "No layers to display.");
+  }
+
+  function summaryOf(result) {
+    if (result.structuredContent) return result.structuredContent;
+    var first = (result.content || [])[0];
+    if (first && first.type === "text") {
+      try { return JSON.parse(first.text); } catch (e) { return { message: first.text }; }
+    }
+    return {};
+  }
+
+  function onToolResult(result) {
+    result = result || {};
+    var payload = result._meta && result._meta[META_KEY];
+    if (payload && Array.isArray(payload.layers)) {
+      render(payload);
+      return;
+    }
+    clearLayers();
+    var summary = summaryOf(result);
+    setStatus(summary.message ? String(summary.message) : "No map data was returned.");
+  }
+
+  window.addEventListener("message", function (event) {
+    if (event.source !== window.parent) return;
+    var message = event.data;
+    if (!message || message.jsonrpc !== "2.0") return;
+
+    if (message.id != null && !message.method) {
+      var waiter = pending[message.id];
+      if (!waiter) return;
+      delete pending[message.id];
+      if (message.error) waiter.reject(new Error(message.error.message || "Request failed"));
+      else waiter.resolve(message.result || {});
+      return;
+    }
+
+    switch (message.method) {
+      case "ui/notifications/tool-result":
+        onToolResult(message.params);
+        break;
+      case "ui/notifications/tool-cancelled":
+        clearLayers();
+        setStatus("Map request was cancelled.");
+        break;
+      case "ui/notifications/host-context-changed":
+        updateContext(message.params);
+        break;
+      case "ui/resource-teardown":
+        map.remove();
+        send({ id: message.id, result: {} });
+        break;
+      case "ping":
+        send({ id: message.id, result: {} });
+        break;
+      default:
+        if (message.id != null && message.method) {
+          send({ id: message.id, error: { code: -32601, message: "Method not found" } });
+        }
+    }
+  });
+
+  modeButton.addEventListener("click", function () {
+    var target = hostContext.displayMode === "fullscreen" ? "inline" : "fullscreen";
+    var modes = hostContext.availableDisplayModes || [];
+    if (modes.indexOf(target) === -1) return;
+    request("ui/request-display-mode", { mode: target })
+      .then(function (result) { if (result.mode) updateContext({ displayMode: result.mode }); })
+      .catch(function () {});
+  });
+
+  L.DomEvent.disableClickPropagation(legendEl);
+  L.DomEvent.disableScrollPropagation(legendEl);
+
+  window.addEventListener("resize", function () {
+    if (hostContext.displayMode === "fullscreen") applyLayout();
+    else map.invalidateSize();
+  });
+
+  request("ui/initialize", {
+    protocolVersion: PROTOCOL_VERSION,
+    appInfo: { name: "gis-mcp-map", version: "1.0.0" },
+    appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] }
+  }).then(function (result) {
+    hostContext = result.hostContext || {};
+    notify("ui/notifications/initialized", {});
+    applyLayout();
+  }).catch(function () {
+    setStatus("Could not connect to the host.");
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 # Visualization API
 
-The visualization module provides tools for creating both static and interactive maps from geospatial data. This module requires the `[visualize]` extra to be installed.
+The visualization module provides tools for creating both static and interactive maps from geospatial data. `show_map` is included in the default install. `create_map` and `create_web_map` require the `[visualize]` extra to be installed.
 
 ## Installation
 
@@ -9,6 +9,10 @@ pip install gis-mcp[visualize]
 ```
 
 ## Available Functions
+
+### In-Chat Maps
+
+- **[show_map](show_map.md)** - Display layers on an interactive map inside MCP Apps clients
 
 ### Static Maps
 

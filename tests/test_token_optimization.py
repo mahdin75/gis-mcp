@@ -46,7 +46,12 @@ def test_catalog_has_no_empty_output_schema_or_meta():
     stats = measure_catalog(gis_mcp, include_fastmcp_meta=False)
     assert stats["tool_count"] >= 87
     assert stats["output_schema_chars"] == 0
-    assert stats["meta_chars"] == 0
+    with_meta = {
+        name
+        for name, tool in gis_mcp._tool_manager._tools.items()
+        if tool.to_mcp_tool(include_fastmcp_meta=False).meta
+    }
+    assert with_meta == {"show_map"}
     assert stats["description_chars"] < 14643
 
 

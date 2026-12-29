@@ -176,9 +176,10 @@ satellite imagery, visualization, and Google Cloud Storage.
 - [spatial_markov](https://gis-mcp.com/api/pysal/spatial_markov/): Run Spatial Markov analysis on panel data (n regions x t periods) from a shapefile. This function uses giddy.Spatial_Markov to analyze spatial-temporal dynamics and transition p...
 - [dynamic_lisa](https://gis-mcp.com/api/pysal/dynamic_lisa/): Run dynamic LISA (directional LISA) analysis using giddy.directional.Rose. This function analyzes directional changes in spatial patterns between two time periods.
 - [gm_lag](https://gis-mcp.com/api/pysal/gm_lag/): Run GM_Lag (spatial 2SLS / GMM-IV spatial lag model) on a cross-section. This function estimates spatial lag models using instrumental variables and generalized method of moments.
-- [Visualization overview](https://gis-mcp.com/api/visualize/): The visualization module provides tools for creating both static and interactive maps from geospatial data. This module requires the [visualize] extra to be installed.
+- [Visualization overview](https://gis-mcp.com/api/visualize/): The visualization module provides tools for creating both static and interactive maps from geospatial data. show_map is included in the default install. create_map and create_we...
 - [create_map](https://gis-mcp.com/api/visualize/create_map/): Create a styled static map from multiple geospatial data sources.
 - [create_web_map](https://gis-mcp.com/api/visualize/create_web_map/): Create an interactive web map (HTML) using Folium with multiple layers and dynamic controls.
+- [show_map](https://gis-mcp.com/api/visualize/show_map/): Display one or more vector layers on an interactive map inside an MCP Apps client.
 
 ## Examples
 

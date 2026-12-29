@@ -172,6 +172,7 @@ nav:
               - Overview: api/visualize/README.md
               - create_map: api/visualize/create_map.md
               - create_web_map: api/visualize/create_web_map.md
+              - show_map: api/visualize/show_map.md
       - examples:
           - Overview: examples/README.md
           - Basic Spatial Analysis (claude): examples/basic_spatial_analysis_claude.md
