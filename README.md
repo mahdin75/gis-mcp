@@ -191,7 +191,7 @@ docker build -t gis-mcp .
 2. Run the container (HTTP mode is enabled by default):
 
 ```bash
-docker run -p 9010:9010 gis-mcp
+docker run -e GIS_MCP_AUTH_TOKEN=change-me -p 9010:9010 gis-mcp
 ```
 
 #### Using Dockerfile.local
@@ -207,10 +207,10 @@ docker build -f Dockerfile.local -t gis-mcp:local .
 2. Run the container (HTTP mode is enabled by default):
 
 ```bash
-docker run -p 9010:9010 gis-mcp:local
+docker run -e GIS_MCP_AUTH_TOKEN=change-me -p 9010:9010 gis-mcp:local
 ```
 
-The server will be available at `http://localhost:9010/mcp` in HTTP transport mode.
+The server will be available at `http://localhost:9010/mcp` in HTTP transport mode. Replace `change-me` with your own secret and send it as an `Authorization: Bearer <token>` header.
 
 For more details on Docker configuration and environment variables, see the [Docker installation guide](docs/install/docker.md).
 
@@ -278,6 +278,8 @@ export GIS_MCP_TRANSPORT=http
 export GIS_MCP_PORT=8080
 gis-mcp
 ```
+
+HTTP mode listens on `127.0.0.1` by default. To accept connections from other machines, set `GIS_MCP_HOST=0.0.0.0` and `GIS_MCP_AUTH_TOKEN`.
 
 When running in HTTP or SSE transport mode, the following endpoints are available:
 

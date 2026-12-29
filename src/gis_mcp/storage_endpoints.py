@@ -15,9 +15,14 @@ from starlette.responses import JSONResponse, StreamingResponse
 from starlette.datastructures import UploadFile
 
 from .mcp import gis_mcp
+from .storage.base import InvalidStoragePath, normalize_storage_path
 from .storage_config import get_storage_adapter
 
 logger = logging.getLogger("gis-mcp")
+
+
+def _invalid_path_response(error: InvalidStoragePath) -> JSONResponse:
+    return JSONResponse({"error": str(error)}, status_code=400)
 
 
 @gis_mcp.custom_route("/storage/upload", methods=["POST"])
@@ -52,9 +57,18 @@ async def upload_file(request: Request) -> JSONResponse:
 
         remote_path = form.get("path")
         if remote_path is None:
-            remote_path = file_item.filename or "uploaded_file"
+            # Use only the base name of the client-supplied file name.
+            filename = (file_item.filename or "").replace("\\", "/").rsplit("/", 1)[-1]
+            remote_path = filename or "uploaded_file"
+        elif not isinstance(remote_path, str):
+            return JSONResponse(
+                {"error": "Invalid 'path' field"},
+                status_code=400,
+            )
 
-        remote_path = str(remote_path).lstrip("/")
+        remote_path = normalize_storage_path(remote_path)
+        if not remote_path:
+            raise InvalidStoragePath("A file path inside the storage folder is required")
         adapter = get_storage_adapter()
 
         # Ensure parent "directory" exists for local / cache backends
@@ -81,6 +95,8 @@ async def upload_file(request: Request) -> JSONResponse:
             }
         )
 
+    except InvalidStoragePath as e:
+        return _invalid_path_response(e)
     except Exception as e:
         logger.error(f"Error uploading file: {str(e)}", exc_info=True)
         return JSONResponse(
@@ -107,7 +123,7 @@ async def download_file(request: Request):
                 status_code=400,
             )
 
-        remote_path = str(path_param).lstrip("/")
+        remote_path = normalize_storage_path(path_param)
         adapter = get_storage_adapter()
 
         if not adapter.exists(remote_path):
@@ -124,6 +140,10 @@ async def download_file(request: Request):
 
         data = adapter.read_bytes(remote_path)
         filename = remote_path.split("/")[-1] or "download"
+        filename = "".join(
+            ch if ch.isprintable() and ch not in '"\\' and ord(ch) < 256 else "_"
+            for ch in filename
+        )
 
         logger.info(
             "File download requested: %s via %s",
@@ -140,6 +160,8 @@ async def download_file(request: Request):
             },
         )
 
+    except InvalidStoragePath as e:
+        return _invalid_path_response(e)
     except FileNotFoundError as e:
         return JSONResponse(
             {"error": str(e)},
@@ -167,7 +189,7 @@ async def list_files(request: Request) -> JSONResponse:
     """
     try:
         path_param = request.query_params.get("path")
-        remote_path = str(path_param).lstrip("/") if path_param else ""
+        remote_path = normalize_storage_path(path_param)
         adapter = get_storage_adapter()
 
         try:
@@ -208,6 +230,8 @@ async def list_files(request: Request) -> JSONResponse:
             }
         )
 
+    except InvalidStoragePath as e:
+        return _invalid_path_response(e)
     except Exception as e:
         logger.error(f"Error listing files: {str(e)}", exc_info=True)
         return JSONResponse(

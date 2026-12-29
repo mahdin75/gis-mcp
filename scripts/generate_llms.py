@@ -312,7 +312,7 @@ def build_llms_full_txt(nav_rows: list[tuple[str, str, str]]) -> str:
         "- Transports: STDIO (default, `gis-mcp`), HTTP, SSE.",
         "- HTTP/SSE endpoints: `/mcp` or `/sse`; storage API at `/storage`.",
         "- Storage: `GIS_MCP_STORAGE_PATH` / `--storage-path` (default `~/.gis_mcp/data`), or GCS via `[gcp]`.",
-        "- Docker: `docker build -t gis-mcp .` then `docker run -p 9010:9010 gis-mcp` (HTTP on 9010).",
+        "- Docker: `docker build -t gis-mcp .` then `docker run -e GIS_MCP_AUTH_TOKEN=change-me -p 9010:9010 gis-mcp` (HTTP on 9010; send `Authorization: Bearer <token>`).",
         "- Debug logs: `--debug`.",
         f"- Site: {SITE_URL}/",
         f"- Summary for small context windows: {SITE_URL}/llms.txt",

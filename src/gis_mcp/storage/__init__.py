@@ -1,9 +1,10 @@
 """Storage adapters for local filesystem and cloud backends."""
 
-from .base import StorageAdapter, StorageEntry
+from .base import InvalidStoragePath, StorageAdapter, StorageEntry
 from .local import LocalStorageAdapter
 
 __all__ = [
+    "InvalidStoragePath",
     "StorageAdapter",
     "StorageEntry",
     "LocalStorageAdapter",
