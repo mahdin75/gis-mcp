@@ -158,7 +158,19 @@ Files are stored in the configured storage directory:
 - **Default**: `~/.gis_mcp/data/`
 - **Configurable**: Set via `GIS_MCP_STORAGE_PATH` environment variable or `--storage-path` CLI argument
 
-Relative paths in storage operations are resolved relative to this storage directory. Absolute paths are used as-is.
+Storage endpoint paths are always relative to this storage directory. A leading `/` is ignored. Paths that contain `..`, start with a drive letter, or otherwise resolve outside the storage directory are rejected with `400 Bad Request`.
+
+GIS tools called through the MCP endpoint still accept absolute local paths.
+
+## Authentication
+
+When `GIS_MCP_AUTH_TOKEN` is set, include `Authorization: Bearer <token>` on every request:
+
+```bash
+curl -H "Authorization: Bearer change-me" http://localhost:8080/storage/list
+```
+
+See [HTTP Transport Configuration](http-transport.md#authentication) for details.
 
 ## Example Workflow
 
@@ -188,7 +200,8 @@ Relative paths in storage operations are resolved relative to this storage direc
 All endpoints return appropriate HTTP status codes:
 
 - **200 OK**: Success
-- **400 Bad Request**: Invalid request (missing parameters, invalid data)
+- **400 Bad Request**: Invalid request (missing parameters, invalid data, or a path outside the storage directory)
+- **401 Unauthorized**: Missing or invalid bearer token when `GIS_MCP_AUTH_TOKEN` is set
 - **404 Not Found**: File or path not found
 - **500 Internal Server Error**: Server error
 

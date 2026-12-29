@@ -7,7 +7,13 @@ import os
 from pathlib import Path
 from typing import List, Optional, Union
 
-from .base import StorageAdapter, StorageEntry
+from .base import (
+    InvalidStoragePath,
+    StorageAdapter,
+    StorageEntry,
+    normalize_storage_path,
+    resolve_within,
+)
 
 logger = logging.getLogger("gis-mcp")
 
@@ -105,40 +111,43 @@ class GCPStorageAdapter(StorageAdapter):
         return self._local_root
 
     def _blob_name(self, path: str) -> str:
-        clean = str(path or "").lstrip("/").replace("\\", "/")
+        clean = normalize_storage_path(path)
+        # Reject paths whose cache location would leave the local cache root.
+        self._local_path(clean)
         return f"{self.prefix}{clean}" if clean else self.prefix.rstrip("/")
 
     def _local_path(self, path: str) -> Path:
-        clean = str(path or "").lstrip("/").replace("\\", "/")
-        if not clean:
-            return self._local_root
-        return (self._local_root / clean).resolve()
+        return resolve_within(self._local_root, path)
 
     def write_bytes(self, path: str, data: bytes) -> str:
-        clean = str(path).lstrip("/").replace("\\", "/")
+        clean = normalize_storage_path(path)
+        local = self._local_path(clean)
+        if local == self._local_root:
+            raise InvalidStoragePath("A file path inside the storage folder is required")
         blob = self._bucket.blob(self._blob_name(clean))
         blob.upload_from_string(data)
 
         # Keep local cache in sync for GIS tool usage
-        local = self._local_path(clean)
         local.parent.mkdir(parents=True, exist_ok=True)
         local.write_bytes(data)
         return clean
 
     def read_bytes(self, path: str) -> bytes:
-        clean = str(path).lstrip("/").replace("\\", "/")
+        clean = normalize_storage_path(path)
+        local = self._local_path(clean)
+        if local == self._local_root:
+            raise FileNotFoundError(f"File not found in GCS: {clean}")
         blob = self._bucket.blob(self._blob_name(clean))
         if not blob.exists():
             raise FileNotFoundError(f"File not found in GCS: {clean}")
         data = blob.download_as_bytes()
 
-        local = self._local_path(clean)
         local.parent.mkdir(parents=True, exist_ok=True)
         local.write_bytes(data)
         return data
 
     def exists(self, path: str = "") -> bool:
-        clean = str(path or "").lstrip("/").replace("\\", "/")
+        clean = normalize_storage_path(path)
         if not clean:
             return True
 
@@ -152,13 +161,13 @@ class GCPStorageAdapter(StorageAdapter):
         return any(self._client.list_blobs(self.bucket_name, prefix=prefix, max_results=1))
 
     def is_file(self, path: str) -> bool:
-        clean = str(path).lstrip("/").replace("\\", "/")
+        clean = normalize_storage_path(path)
         if not clean:
             return False
         return self._bucket.blob(self._blob_name(clean)).exists()
 
     def is_dir(self, path: str = "") -> bool:
-        clean = str(path or "").lstrip("/").replace("\\", "/")
+        clean = normalize_storage_path(path)
         if not clean:
             return True
         if self.is_file(clean):
@@ -175,7 +184,7 @@ class GCPStorageAdapter(StorageAdapter):
         self._local_path(path).mkdir(parents=True, exist_ok=True)
 
     def list_dir(self, path: str = "") -> List[StorageEntry]:
-        clean = str(path or "").lstrip("/").replace("\\", "/")
+        clean = normalize_storage_path(path)
 
         if clean and self.is_file(clean):
             blob = self._bucket.blob(self._blob_name(clean))

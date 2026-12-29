@@ -11,6 +11,7 @@ import sys
 import os
 import json
 from .mcp import gis_mcp
+from .http_auth import build_auth_middleware, get_auth_token, get_http_host, is_loopback_host
 from .storage_config import initialize_storage, parse_storage_config_arg, get_storage_adapter
 try:
     from .data import administrative_boundaries
@@ -179,8 +180,17 @@ def main():
             gis_mcp.run()
         else:
             # HTTP transport configuration
-            host = os.getenv('GIS_MCP_HOST', '0.0.0.0')
+            host = get_http_host()
             port = int(os.getenv('GIS_MCP_PORT', '8080'))
+            token = get_auth_token(host)
+            if token:
+                logger.info("Bearer token authentication enabled")
+            elif not is_loopback_host(host):
+                logger.warning(
+                    "Serving on %s without authentication "
+                    "(GIS_MCP_ALLOW_UNAUTHENTICATED is enabled)",
+                    host,
+                )
             
             print(f"Starting GIS MCP server with {transport} transport on {host}:{port}")
             print(f"\nAvailable endpoints:")
@@ -194,7 +204,12 @@ def main():
             print(f"\nFor detailed endpoint documentation, visit: https://gis-mcp.com/endpoints/")
             logger.info(f"{transport} transport enabled - {host}:{port}")
             
-            gis_mcp.run(transport=transport, host=host, port=port)
+            gis_mcp.run(
+                transport=transport,
+                host=host,
+                port=port,
+                middleware=build_auth_middleware(token),
+            )
             
     except KeyboardInterrupt:
         logger.info("Server stopped by user")

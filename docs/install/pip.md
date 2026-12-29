@@ -48,6 +48,8 @@ export GIS_MCP_PORT=8080
 gis-mcp
 ```
 
+HTTP mode listens on `127.0.0.1` by default. To accept connections from other machines, set `GIS_MCP_HOST=0.0.0.0` and `GIS_MCP_AUTH_TOKEN`.
+
 For more details on transport modes (STDIO vs HTTP), see the [HTTP Transport Configuration](../http-transport.md) documentation.
 
 ### Client configuration for pip installs

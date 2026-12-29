@@ -211,7 +211,7 @@ Env vars use the **container** path; mount the host key into that path:
 ```bash
 # Host:      /home/ubuntu/secrets/gis-mcp-sa.json
 # Container: /secrets/gis-mcp-sa.json
-docker run -p 9010:9010 \
+docker run -e GIS_MCP_AUTH_TOKEN=change-me -p 9010:9010 \
   -e GIS_MCP_STORAGE_PROVIDER=gcp \
   -e GIS_MCP_GCS_BUCKET=my-gis-bucket \
   -e GIS_MCP_GCS_PREFIX=gis-data/ \
@@ -277,18 +277,20 @@ Do not use read-only roles such as `roles/storage.objectViewer` if you need uplo
 
 In Docker (`Dockerfile` or `Dockerfile.local`), container filesystem data is ephemeral unless you mount a volume. Use a volume for **local** storage, or configure **GCP** when you want a GCS bucket.
 
+Docker runs the server in HTTP mode, which requires `GIS_MCP_AUTH_TOKEN`. Replace `change-me` in the examples below with your own secret. See [Authentication](http-transport.md#authentication).
+
 ### Local storage with volumes
 
 #### Host directory mount
 
 ```bash
 # Linux/Mac
-docker run -p 9010:9010 \
+docker run -e GIS_MCP_AUTH_TOKEN=change-me -p 9010:9010 \
   -v /home/user/gis-data:/app/.gis_mcp/data \
   gis-mcp
 
 # Windows
-docker run -p 9010:9010 \
+docker run -e GIS_MCP_AUTH_TOKEN=change-me -p 9010:9010 \
   -v C:\gis-data:/app/.gis_mcp/data \
   gis-mcp
 ```
@@ -298,7 +300,7 @@ docker run -p 9010:9010 \
 ```bash
 docker volume create gis-mcp-storage
 
-docker run -p 9010:9010 \
+docker run -e GIS_MCP_AUTH_TOKEN=change-me -p 9010:9010 \
   -v gis-mcp-storage:/app/.gis_mcp/data \
   gis-mcp
 ```
@@ -306,7 +308,7 @@ docker run -p 9010:9010 \
 #### Custom path inside the container
 
 ```bash
-docker run -p 9010:9010 \
+docker run -e GIS_MCP_AUTH_TOKEN=change-me -p 9010:9010 \
   -v /host/path/to/storage:/container/storage \
   -e GIS_MCP_STORAGE_PATH=/container/storage \
   gis-mcp
@@ -319,7 +321,7 @@ Default path in the image is `/app/.gis_mcp/data/` unless you set `GIS_MCP_STORA
 Images built with `gis-mcp[all]` include the GCP client. Point credentials at a path **inside the container** and mount the host key:
 
 ```bash
-docker run -p 9010:9010 \
+docker run -e GIS_MCP_AUTH_TOKEN=change-me -p 9010:9010 \
   -e GIS_MCP_STORAGE_PROVIDER=gcp \
   -e GIS_MCP_GCS_BUCKET=my-gis-bucket \
   -e GIS_MCP_GCS_PREFIX=gis-data/ \
@@ -340,6 +342,7 @@ services:
       - GIS_MCP_TRANSPORT=http
       - GIS_MCP_HOST=0.0.0.0
       - GIS_MCP_PORT=9010
+      - GIS_MCP_AUTH_TOKEN=change-me
       - GIS_MCP_STORAGE_PROVIDER=gcp
       - GIS_MCP_GCS_BUCKET=my-gis-bucket
       - GIS_MCP_GCS_PREFIX=gis-data/
@@ -366,6 +369,7 @@ services:
       - GIS_MCP_TRANSPORT=http
       - GIS_MCP_HOST=0.0.0.0
       - GIS_MCP_PORT=9010
+      - GIS_MCP_AUTH_TOKEN=change-me
 
 volumes:
   gis-mcp-data:

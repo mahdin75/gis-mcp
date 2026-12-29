@@ -2,10 +2,52 @@
 
 from __future__ import annotations
 
+import re
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from pathlib import Path
 from typing import List, Optional
+
+_DRIVE_PREFIX = re.compile(r"^[A-Za-z]:")
+
+
+class InvalidStoragePath(ValueError):
+    """Raised when a storage path is invalid or leaves the storage root."""
+
+
+def normalize_storage_path(path: Optional[str]) -> str:
+    """
+    Return ``path`` as a clean, ``/``-separated path relative to the storage root.
+
+    Leading slashes are ignored. Parent-directory segments, drive-qualified
+    paths, and NUL bytes are rejected.
+    """
+    raw = str(path or "")
+    if "\x00" in raw:
+        raise InvalidStoragePath("Invalid storage path")
+
+    parts: List[str] = []
+    for part in raw.replace("\\", "/").split("/"):
+        if part in ("", "."):
+            continue
+        if part == ".." or (not parts and _DRIVE_PREFIX.match(part)):
+            raise InvalidStoragePath(f"Invalid storage path: {raw}")
+        parts.append(part)
+    return "/".join(parts)
+
+
+def resolve_within(root: Path, path: Optional[str]) -> Path:
+    """Resolve ``path`` under ``root`` and reject anything that escapes it."""
+    clean = normalize_storage_path(path)
+    if not clean:
+        return root
+    try:
+        target = (root / clean).resolve()
+    except (OSError, RuntimeError, ValueError) as exc:
+        raise InvalidStoragePath(f"Invalid storage path: {clean}") from exc
+    if not target.is_relative_to(root):
+        raise InvalidStoragePath(f"Storage path is outside the storage folder: {clean}")
+    return target
 
 
 @dataclass

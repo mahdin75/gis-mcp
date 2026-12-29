@@ -5,7 +5,13 @@ from __future__ import annotations
 from pathlib import Path
 from typing import List, Optional
 
-from .base import StorageAdapter, StorageEntry
+from .base import (
+    InvalidStoragePath,
+    StorageAdapter,
+    StorageEntry,
+    normalize_storage_path,
+    resolve_within,
+)
 
 
 class LocalStorageAdapter(StorageAdapter):
@@ -23,16 +29,16 @@ class LocalStorageAdapter(StorageAdapter):
         return self._root
 
     def _resolve(self, path: str = "") -> Path:
-        clean = str(path or "").lstrip("/").replace("\\", "/")
-        if not clean:
-            return self._root
-        return (self._root / clean).resolve()
+        return resolve_within(self._root, path)
 
     def write_bytes(self, path: str, data: bytes) -> str:
-        target = self._resolve(path)
+        clean = normalize_storage_path(path)
+        target = self._resolve(clean)
+        if target == self._root:
+            raise InvalidStoragePath("A file path inside the storage folder is required")
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(data)
-        return str(path).lstrip("/").replace("\\", "/")
+        return clean
 
     def read_bytes(self, path: str) -> bytes:
         target = self._resolve(path)
@@ -59,7 +65,7 @@ class LocalStorageAdapter(StorageAdapter):
 
         if target.is_file():
             stat = target.stat()
-            clean = str(path).lstrip("/").replace("\\", "/")
+            clean = normalize_storage_path(path)
             return [
                 StorageEntry(
                     name=target.name,
@@ -72,6 +78,11 @@ class LocalStorageAdapter(StorageAdapter):
 
         entries: List[StorageEntry] = []
         for item in target.iterdir():
+            try:
+                if not item.resolve().is_relative_to(self._root):
+                    continue
+            except (OSError, RuntimeError):
+                continue
             stat = item.stat()
             relative = item.relative_to(self._root)
             entries.append(

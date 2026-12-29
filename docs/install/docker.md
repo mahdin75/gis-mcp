@@ -19,7 +19,7 @@ docker build -t gis-mcp .
 2. Run the container (HTTP mode is enabled by default):
 
 ```bash
-docker run -p 9010:9010 gis-mcp
+docker run -e GIS_MCP_AUTH_TOKEN=change-me -p 9010:9010 gis-mcp
 ```
 
 The server will be available at `http://localhost:9010/mcp` in HTTP transport mode.
@@ -37,7 +37,7 @@ docker build -f Dockerfile.local -t gis-mcp:local .
 2. Run the container (HTTP mode is enabled by default):
 
 ```bash
-docker run -p 9010:9010 gis-mcp:local
+docker run -e GIS_MCP_AUTH_TOKEN=change-me -p 9010:9010 gis-mcp:local
 ```
 
 The server will be available at `http://localhost:9010/mcp` in HTTP transport mode.
@@ -52,6 +52,8 @@ Both Dockerfiles set the following environment variables by default:
 
 You can override these by setting environment variables when running the container.
 
+Because the container listens on `0.0.0.0`, you must also set `GIS_MCP_AUTH_TOKEN` when running it in HTTP mode. Clients then send `Authorization: Bearer <token>` with each request. See [Authentication](../http-transport.md#authentication).
+
 #### Running in STDIO Mode
 
 To use STDIO transport instead of HTTP, override the transport environment variable:
@@ -62,16 +64,16 @@ docker run -e GIS_MCP_TRANSPORT=stdio gis-mcp
 
 #### Running in HTTP Mode (Default)
 
-HTTP transport is the default in Docker. Simply expose the port:
+HTTP transport is the default in Docker. Set a token and expose the port:
 
 ```bash
-docker run -p 9010:9010 gis-mcp
+docker run -e GIS_MCP_AUTH_TOKEN=change-me -p 9010:9010 gis-mcp
 ```
 
 Or with custom host and port:
 
 ```bash
-docker run -e GIS_MCP_HOST=0.0.0.0 -e GIS_MCP_PORT=9000 -p 9000:9000 gis-mcp
+docker run -e GIS_MCP_AUTH_TOKEN=change-me -e GIS_MCP_HOST=0.0.0.0 -e GIS_MCP_PORT=9000 -p 9000:9000 gis-mcp
 ```
 
 #### Client Configuration
@@ -102,7 +104,7 @@ By default, data written inside a Docker container is ephemeral and will be lost
 **Mount a host directory as a volume:**
 
 ```bash
-docker run -p 9010:9010 \
+docker run -e GIS_MCP_AUTH_TOKEN=change-me -p 9010:9010 \
   -v /path/on/host:/app/.gis_mcp/data \
   gis-mcp
 ```
@@ -114,7 +116,7 @@ docker run -p 9010:9010 \
 docker volume create gis-mcp-data
 
 # Run container with the named volume
-docker run -p 9010:9010 \
+docker run -e GIS_MCP_AUTH_TOKEN=change-me -p 9010:9010 \
   -v gis-mcp-data:/app/.gis_mcp/data \
   gis-mcp
 ```
@@ -124,7 +126,7 @@ docker run -p 9010:9010 \
 If you want to use a custom storage path inside the container, you can combine volume mounting with the `--storage-path` argument:
 
 ```bash
-docker run -p 9010:9010 \
+docker run -e GIS_MCP_AUTH_TOKEN=change-me -p 9010:9010 \
   -v /path/on/host:/custom/storage \
   -e GIS_MCP_STORAGE_PATH=/custom/storage \
   gis-mcp
@@ -133,7 +135,7 @@ docker run -p 9010:9010 \
 Or using a named volume:
 
 ```bash
-docker run -p 9010:9010 \
+docker run -e GIS_MCP_AUTH_TOKEN=change-me -p 9010:9010 \
   -v gis-mcp-data:/custom/storage \
   -e GIS_MCP_STORAGE_PATH=/custom/storage \
   gis-mcp
@@ -155,6 +157,7 @@ services:
       - GIS_MCP_TRANSPORT=http
       - GIS_MCP_HOST=0.0.0.0
       - GIS_MCP_PORT=9010
+      - GIS_MCP_AUTH_TOKEN=change-me
 
 volumes:
   gis-mcp-data:

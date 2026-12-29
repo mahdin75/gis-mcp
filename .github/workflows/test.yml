@@ -66,6 +66,7 @@ jobs:
             -e GIS_MCP_TRANSPORT=http \
             -e GIS_MCP_HOST=0.0.0.0 \
             -e GIS_MCP_PORT=9010 \
+            -e GIS_MCP_AUTH_TOKEN=ci-test-token \
             gis-mcp:local
 
       - name: Wait for server to start
@@ -73,7 +74,7 @@ jobs:
           echo "Waiting for server to start..."
           sleep 150
           echo "Checking if server is responding..."
-          curl -f http://localhost:9010/mcp || echo "Server endpoint check (may not be critical for tests)"
+          curl -f -H "Authorization: Bearer ci-test-token" http://localhost:9010/mcp || echo "Server endpoint check (may not be critical for tests)"
 
       - name: Set up Python
         uses: actions/setup-python@v5
