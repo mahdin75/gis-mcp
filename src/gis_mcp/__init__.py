@@ -8,6 +8,7 @@ from .rasterio_functions import *
 from .pyproj_functions import *
 from .pysal_functions import *
 from .save_tool import *
+from .show_map import show_map
 from .catalog import finalize_catalog
 from .mcp import gis_mcp
 

@@ -10,7 +10,8 @@ from fastmcp.server.middleware import Middleware
 INSTRUCTIONS = (
     "Geometry strings are WKT. Paths are local files. "
     "Defaults match the full result. "
-    "Pass include_geometry=false, compact=true, max_features, max_records, limit, or precision to shrink a response."
+    "Pass include_geometry=false, compact=true, max_features, max_records, limit, or precision to shrink a response. "
+    "Use show_map to display results on a map."
 )
 
 

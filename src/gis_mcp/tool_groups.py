@@ -115,7 +115,7 @@ STATISTICS = {
 }
 
 IO = {"save_results"}
-VISUALIZE = {"create_map", "create_web_map"}
+VISUALIZE = {"create_map", "create_web_map", "show_map"}
 BOUNDARIES = {"download_boundaries"}
 CLIMATE = {"download_climate_data"}
 ECOLOGY = {"get_species_info", "download_species_occurrences"}
@@ -160,6 +160,7 @@ RESOURCE_GROUPS = {
     "gis://operations/movement": "movement",
     "gis://operations/satellite_imagery": "satellite",
     "gis://operations/land_products": "landcover",
+    "ui://gis-mcp/map/v1.html": "visualize",
 }
 
 

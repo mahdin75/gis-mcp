@@ -54,6 +54,7 @@ DESCRIPTIONS = {
     "save_results": "Save a previous tool result dictionary to files under the storage folder.",
     "create_map": "Render a static map image from vector files, rasters, or WKT geometries.",
     "create_web_map": "Render an interactive HTML map from vector files or WKT geometries.",
+    "show_map": "Display vector files or WKT geometries on an interactive map in the chat. Returns layer names, feature counts, and EPSG:4326 bounds.",
     "download_satellite_imagery": "Download a low-cloud STAC scene from Planetary Computer and save a multi-band GeoTIFF.",
     "download_worldcover": "Download ESA WorldCover for an area and year and save a categorical GeoTIFF.",
     "compute_s2_ndvi": "Download Sentinel-2 L2A and save an NDVI GeoTIFF for an area and date range.",

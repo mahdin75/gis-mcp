@@ -660,7 +660,11 @@ This section provides a comprehensive list of all available functions organized 
 
 - `gm_lag` - GM_Lag spatial 2SLS/GMM-IV spatial lag model
 
-### 🔷 Visualization Functions (2 total)
+### 🔷 Visualization Functions (3 total)
+
+**In-Chat Map (MCP Apps):**
+
+- `show_map` – Display vector files or WKT geometries on an interactive map inside MCP Apps clients. Reprojects layers to EPSG:4326 and returns a short summary of layer names, feature counts, and bounds. Included in the default install.
 
 **Static Map Visualization (Matplotlib/GeoPandas):**
 
@@ -771,6 +775,18 @@ Parameters: {
     "title": "City Infrastructure Analysis",
     "show_grid": true,
     "add_legend": true
+}
+```
+
+### In-Chat Map
+
+```python
+Tool: show_map
+Parameters: {
+    "layers": [
+        {"data": "districts.geojson", "name": "Districts", "color": "#2563eb"},
+        {"data": "LINESTRING (51.39 35.92, 51.32 35.72)", "name": "Route", "color": "red"}
+    ]
 }
 ```
 

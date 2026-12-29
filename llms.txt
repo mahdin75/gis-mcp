@@ -45,7 +45,7 @@ tools so agents run real geospatial operations instead of invented math.
 - [GeoPandas](https://gis-mcp.com/api/geopandas/): I/O and attribute-join helpers for vector data.
 - [Rasterio](https://gis-mcp.com/api/rasterio/): Raster I/O, processing, and analysis.
 - [PySAL](https://gis-mcp.com/api/pysal/): Spatial autocorrelation and clustering tools powered by PySAL/ESDA.
-- [Visualization](https://gis-mcp.com/api/visualize/): The visualization module provides tools for creating both static and interactive maps from geospatial data. This module requires the [visualize] extra to be installed.
+- [Visualization](https://gis-mcp.com/api/visualize/): The visualization module provides tools for creating both static and interactive maps from geospatial data. show_map is included in the default install. create_map and create_we...
 
 ## Optional
 

@@ -38,7 +38,9 @@ Each layer in the `layers` list should be a dictionary with:
 
 ## Supported Data Types
 
-### Shapefiles
+### Vector Files
+
+`create_map` accepts Shapefiles, GeoJSON (`.geojson` or `.json`), GeoPackage, KML, GML, and other vector formats GeoPandas can read.
 
 ```python
 {
