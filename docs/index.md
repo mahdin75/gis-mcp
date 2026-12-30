@@ -16,8 +16,10 @@ hide:
 
 <style>
 /* Remove MkDocs Material wrappers on the homepage only */
-html, body { height: 100%; width: 100%; margin: 0; padding: 0; }
+html, body { min-height: 100%; width: 100%; margin: 0; padding: 0; }
 .md-header, .md-footer, .md-sidebar--primary, .md-sidebar--secondary { display: none; }
+.landing-page .md-code__nav,
+.landing-page .md-code__button { display: none !important; }
 .md-container { max-width: none; width: 100%; margin: 0; padding: 0; }
 .md-main { padding-top: 0 !important; margin-top: 0 !important; min-height: 100vh; }
 .md-main__inner { margin: 0; max-width: none; width: 100%; }
@@ -49,7 +51,7 @@ html, body { height: 100%; width: 100%; margin: 0; padding: 0; }
               radial-gradient(1000px 700px at 80% 20%, var(--brand-blue-800), transparent 55%),
               linear-gradient(180deg, var(--brand-blue-900), var(--brand-blue-800));
   color: var(--text-on-dark);
-  overflow: hidden;
+  overflow-x: hidden;
 }
 
 .landing-page::before {
@@ -215,6 +217,94 @@ html, body { height: 100%; width: 100%; margin: 0; padding: 0; }
   font-size: 12px;
 }
 
+.remote-card-wrap {
+  position: relative;
+  z-index: 1;
+  padding: 0 24px 72px;
+}
+
+.remote-card {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 22px 24px 20px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02));
+  text-align: left;
+}
+
+.remote-card h2 {
+  margin: 0 0 12px 0;
+  font-size: 22px;
+  line-height: 1.25;
+  color: #ffffff;
+}
+
+.remote-card p {
+  margin: 0 0 10px 0;
+  color: var(--muted-on-dark);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.remote-card .copy-label {
+  margin: 16px 0 8px 0;
+  color: #dff1ff;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.copy-block {
+  position: relative;
+  margin: 0 0 8px 0;
+}
+
+.copy-block pre,
+.copy-block pre code {
+  margin: 0;
+  padding: 14px 72px 14px 14px;
+  overflow-x: auto;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(8, 16, 28, 0.92) !important;
+  color: #e6eef7 !important;
+  font-size: 13px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.copy-block pre code {
+  padding: 0;
+  border: 0;
+  background: transparent !important;
+}
+
+.copy-block button {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02));
+  color: var(--text-on-dark);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.copy-block button:hover {
+  color: #ffffff;
+}
+
+.remote-card .key-note {
+  margin: 8px 0 0 0;
+  color: var(--muted-on-dark);
+  font-size: 13px;
+}
+
 @media (max-width: 720px) {
   .nav-links { display: none; }
 }
@@ -228,13 +318,11 @@ html, body { height: 100%; width: 100%; margin: 0; padding: 0; }
     </div>
     <nav class="nav-links">
       <a href="getting-started/">Getting Started</a>
-      <a href="architecture/">Architecture</a>
-      <a href="TOKEN_OPTIMIZATION_BENCHMARK/">Benchmark</a>
+      <a href="https://remote.gis-mcp.com" target="_blank" rel="noopener">Cloud</a>
       <a href="gis-ai-agent/">GIS AI Agent</a>
       <a href="install/">Installations</a>
       <a href="api/shapely/">API Reference</a>
       <a href="examples/">Examples</a>
-      <a href="contributing/">Contributing</a>
       <a href="https://github.com/mahdin75/gis-mcp" target="_blank" rel="noopener">GitHub</a>
     </nav>
   </header>
@@ -248,8 +336,70 @@ html, body { height: 100%; width: 100%; margin: 0; padding: 0; }
       <div class="cta-row">
         <a class="btn" href="gis-ai-agent/">Build GIS AI Agent</a>
         <a class="btn secondary" href="api/shapely/">Explore API</a>
+        <a class="btn secondary" href="https://remote.gis-mcp.com" target="_blank" rel="noopener">Try Cloud</a>
       </div>
     </div>
-    
+  </section>
+
+  <section class="remote-card-wrap">
+    <article class="remote-card">
+      <h2>Run it without installing GIS</h2>
+      <p>Remote GIS-MCP runs the same GIS-MCP engine in the cloud.</p>
+      <p>Create a free account, then connect Cursor to the remote MCP server shown in the Remote docs.</p>
+      <p>After Cursor is connected, paste the prompt below into a new Cursor chat.</p>
+      <div class="copy-label">Cursor prompt</div>
+      <div class="copy-block">
+        <button type="button" data-copy>Copy</button>
+        <pre><code>Use the connected GIS MCP server. Buffer POINT (0 0) by 1 map unit, return the polygon as WKT, and tell me the area.</code></pre>
+      </div>
+      <div class="copy-label">Cursor config</div>
+      <div class="copy-block">
+        <button type="button" data-copy>Copy</button>
+        <pre><code>{
+  "mcpServers": {
+    "gis-mcp": {
+      "url": "https://api.remote.gis-mcp.com/mcp",
+      "headers": {
+        "Authorization": "Bearer ${env:GIS_MCP_API_KEY}"
+      }
+    }
+  }
+}</code></pre>
+      </div>
+      <p class="key-note">The API key comes from your Remote GIS-MCP account. Do not paste the key into this website.</p>
+    </article>
   </section>
 </div>
+
+<script>
+function fallbackCopy(text, done) {
+  var area = document.createElement("textarea");
+  area.value = text;
+  area.setAttribute("readonly", "");
+  area.style.position = "fixed";
+  area.style.left = "-9999px";
+  document.body.appendChild(area);
+  area.select();
+  document.execCommand("copy");
+  document.body.removeChild(area);
+  done();
+}
+document.querySelectorAll("[data-copy]").forEach(function (button) {
+  button.addEventListener("click", function () {
+    var code = button.parentElement.querySelector("code");
+    if (!code) return;
+    var text = code.textContent;
+    var done = function () {
+      button.textContent = "Copied";
+      setTimeout(function () { button.textContent = "Copy"; }, 1500);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(function () {
+        fallbackCopy(text, done);
+      });
+    } else {
+      fallbackCopy(text, done);
+    }
+  });
+});
+</script>

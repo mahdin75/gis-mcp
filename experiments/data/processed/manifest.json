@@ -1,0 +1,21 @@
+{
+  "generated_at_utc": "2026-08-24T13:05:41.375535+00:00",
+  "license": "CC0-1.0",
+  "case_study_1": {
+    "inputs": "D:\\projects\\gis-mcp\\experiments\\data\\raw\\case_study_1_inputs.json",
+    "type": "author-constructed WKT (no binary GIS files)"
+  },
+  "case_study_2": {
+    "raster": "D:\\projects\\gis-mcp\\experiments\\data\\processed\\cs2\\optical_4band.tif",
+    "aoi": "D:\\projects\\gis-mcp\\experiments\\data\\processed\\cs2\\aoi_polygon.shp",
+    "sha256_raster": "c86b965a515e0eb1c299772f50bfaebacd948693492ea1fdada56baa2cb93d2d",
+    "expected_vegetation_ndvi": 0.777778
+  },
+  "case_study_3": {
+    "shapefile": "D:\\projects\\gis-mcp\\experiments\\data\\processed\\cs3\\income_grid.shp",
+    "n_features": 64,
+    "income_min": 10000,
+    "income_max": 24000,
+    "sha256_shp": "7d3639195b853480deaba53944870564775b05cb3651d1b45f03683b5160b95f"
+  }
+}
