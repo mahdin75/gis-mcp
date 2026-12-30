@@ -48,6 +48,115 @@ class TestCoordinateTransformations:
             assert result_data["source_crs"] == "EPSG:4326"
             assert result_data["target_crs"] == "EPSG:3857"
 
+    @pytest.mark.asyncio
+    async def test_helmert_datum_shift_reports_accuracy_and_non_ballpark(self):
+        """EPSG:4806 -> EPSG:4326 applies Rome prime meridian + Monte Mario Helmert shift."""
+        async with Client(gis_mcp) as client:
+            coord_res = get_result_data(
+                await client.call_tool(
+                    "transform_coordinates",
+                    {
+                        "coordinates": [0.0, 45.0],
+                        "source_crs": "EPSG:4806",
+                        "target_crs": "EPSG:4326",
+                    },
+                )
+            )
+            assert coord_res["status"] == "success"
+            assert coord_res["ballpark"] is False
+            assert coord_res["accuracy_m"] is not None
+            assert coord_res["accuracy_m"] >= 0
+            assert "Monte Mario" in coord_res["transform_description"]
+            assert coord_res["coordinates"][0] == pytest.approx(12.452, abs=0.05)
+
+            geom_res = get_result_data(
+                await client.call_tool(
+                    "project_geometry",
+                    {
+                        "geometry": Point(0.0, 45.0).wkt,
+                        "source_crs": "EPSG:4806",
+                        "target_crs": "EPSG:4326",
+                    },
+                )
+            )
+            assert geom_res["status"] == "success"
+            assert geom_res["ballpark"] is False
+            assert geom_res["accuracy_m"] == coord_res["accuracy_m"]
+            assert "Monte Mario" in geom_res["transform_description"]
+
+    @pytest.mark.asyncio
+    async def test_ballpark_fallback_warns_when_no_datum_shift_exists(self):
+        """Unknown-datum CRS triggers ballpark fallback with explicit warning metadata."""
+        unknown_datum = "+proj=longlat +ellps=bessel +no_defs"
+        async with Client(gis_mcp) as client:
+            coord_res = get_result_data(
+                await client.call_tool(
+                    "transform_coordinates",
+                    {
+                        "coordinates": [10.0, 50.0],
+                        "source_crs": unknown_datum,
+                        "target_crs": "EPSG:4326",
+                    },
+                )
+            )
+            assert coord_res["status"] == "success"
+            assert coord_res["ballpark"] is True
+            assert coord_res["accuracy_m"] is None
+            assert "ballpark" in coord_res["transform_description"].lower()
+            assert "ballpark" in coord_res["message"].lower()
+
+            geom_res = get_result_data(
+                await client.call_tool(
+                    "project_geometry",
+                    {
+                        "geometry": Point(10.0, 50.0).wkt,
+                        "source_crs": unknown_datum,
+                        "target_crs": "EPSG:4326",
+                    },
+                )
+            )
+            assert geom_res["status"] == "success"
+            assert geom_res["ballpark"] is True
+            assert geom_res["accuracy_m"] is None
+            assert "ballpark" in geom_res["message"].lower()
+
+    @pytest.mark.asyncio
+    async def test_multi_operation_crs_uses_last_used_operation_and_handles_empty(self):
+        """EPSG:27700 -> EPSG:4326 resolves last used operation metadata; POINT EMPTY does not crash."""
+        async with Client(gis_mcp) as client:
+            res = get_result_data(
+                await client.call_tool(
+                    "transform_coordinates",
+                    {
+                        "coordinates": [530000.0, 180000.0],
+                        "source_crs": "EPSG:27700",
+                        "target_crs": "EPSG:4326",
+                    },
+                )
+            )
+            assert res["status"] == "success"
+            assert res["ballpark"] is False
+            assert res["accuracy_m"] is not None
+            assert res["accuracy_m"] >= 0
+            assert res["transform_description"] is not None
+            assert "unavailable" not in res["transform_description"].lower()
+
+            empty_res = get_result_data(
+                await client.call_tool(
+                    "project_geometry",
+                    {
+                        "geometry": "POINT EMPTY",
+                        "source_crs": "EPSG:27700",
+                        "target_crs": "EPSG:4326",
+                    },
+                )
+            )
+            assert empty_res["status"] == "success"
+            assert empty_res["geometry"] == "POINT EMPTY"
+            assert empty_res["ballpark"] is False
+            assert empty_res["accuracy_m"] is None
+            assert empty_res["transform_description"] is None
+
 
 class TestCRSInformation:
     """Test CRS information operations."""

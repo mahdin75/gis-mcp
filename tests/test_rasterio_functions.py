@@ -117,6 +117,81 @@ class TestBasicRasterOperations:
             assert "count" in metadata
             assert metadata["width"] == 10
             assert metadata["height"] == 10
+            assert metadata["georeferencing_source"] == "internal"
+            assert metadata["georeferencing_conflict"] is False
+
+    @pytest.mark.asyncio
+    async def test_metadata_raster_detects_aux_xml_conflict(self, temp_dir):
+        """Conflicting .aux.xml sidecar georeferencing is reported alongside internal metadata."""
+        tif_path = os.path.join(temp_dir, "conflict.tif")
+        with rasterio.open(
+            tif_path,
+            "w",
+            driver="GTiff",
+            height=10,
+            width=10,
+            count=1,
+            dtype="uint8",
+            crs="EPSG:4326",
+            transform=from_bounds(0, 0, 10, 10, 10, 10),
+        ) as dst:
+            dst.write(np.ones((1, 10, 10), dtype="uint8"))
+
+        with open(tif_path + ".aux.xml", "w") as f:
+            f.write(
+                "<PAMDataset>"
+                "<SRS>EPSG:3857</SRS>"
+                "<GeoTransform>100.0, 10.0, 0.0, 200.0, 0.0, -10.0</GeoTransform>"
+                "</PAMDataset>"
+            )
+
+        async with Client(gis_mcp) as client:
+            res = get_result_data(
+                await client.call_tool("metadata_raster", {"path_or_url": tif_path})
+            )
+            assert res["status"] == "success"
+            meta = res["metadata"]
+            assert meta["crs"] == "EPSG:3857"
+            assert meta["georeferencing_source"] == "sidecar_aux_xml"
+            assert meta["georeferencing_conflict"] is True
+            assert len(meta["sidecar_files"]) == 1
+            assert meta["internal_georeferencing"]["crs"] == "EPSG:4326"
+            assert meta["internal_georeferencing"]["bounds"] == [0.0, 0.0, 10.0, 10.0]
+            assert "aux.xml" in res["message"].lower()
+
+    @pytest.mark.asyncio
+    async def test_metadata_raster_ignores_non_conflicting_aux_xml(self, temp_dir):
+        """Stats-only .aux.xml sidecar does not flag a georeferencing conflict."""
+        tif_path = os.path.join(temp_dir, "stats_only.tif")
+        with rasterio.open(
+            tif_path,
+            "w",
+            driver="GTiff",
+            height=10,
+            width=10,
+            count=1,
+            dtype="uint8",
+            crs="EPSG:4326",
+            transform=from_bounds(0, 0, 10, 10, 10, 10),
+        ) as dst:
+            dst.write(np.ones((1, 10, 10), dtype="uint8"))
+
+        with open(tif_path + ".aux.xml", "w") as f:
+            f.write(
+                '<PAMDataset><PAMRasterBand band="1"><Metadata>'
+                '<MDI key="STATISTICS_MINIMUM">1</MDI>'
+                "</Metadata></PAMRasterBand></PAMDataset>"
+            )
+
+        async with Client(gis_mcp) as client:
+            res = get_result_data(
+                await client.call_tool("metadata_raster", {"path_or_url": tif_path})
+            )
+            assert res["status"] == "success"
+            meta = res["metadata"]
+            assert meta["georeferencing_source"] == "internal"
+            assert meta["georeferencing_conflict"] is False
+            assert "internal_georeferencing" not in meta
     
     @pytest.mark.asyncio
     async def test_get_raster_crs(self, sample_raster_file):
@@ -306,6 +381,86 @@ class TestRasterAnalysis:
             result_data = get_result_data(result)
             assert result_data["status"] == "success"
             assert os.path.exists(output_path)
+
+    @pytest.mark.asyncio
+    async def test_compute_ndvi_applies_scales_offsets_and_nodata(self, temp_dir):
+        """Sentinel-2 PB 04.00 scales/offsets and nodata=0 must not corrupt NDVI or 0.0 pixels."""
+        src_path = os.path.join(temp_dir, "s2_pb0400.tif")
+        # Pixel (0,0): nodata=0
+        # Pixel (0,1): red=1500 (refl 0.05), nir=3000 (refl 0.20) -> NDVI = 0.60
+        # Pixel (1,0): red=2000 (refl 0.10), nir=2000 (refl 0.10) -> NDVI = 0.00
+        # Pixel (1,1): red=1500 (refl 0.05), nir=3000 (refl 0.20) -> NDVI = 0.60
+        data = np.array(
+            [
+                [[0, 1500], [2000, 1500]],
+                [[0, 3000], [2000, 3000]],
+            ],
+            dtype=np.uint16,
+        )
+        with rasterio.open(
+            src_path,
+            "w",
+            driver="GTiff",
+            height=2,
+            width=2,
+            count=2,
+            dtype="uint16",
+            crs="EPSG:4326",
+            transform=from_bounds(0, 0, 2, 2, 2, 2),
+            nodata=0,
+        ) as dst:
+            dst.write(data)
+            dst.scales = (0.0001, 0.0001)
+            dst.offsets = (-0.1, -0.1)
+
+        ndvi_path = os.path.join(temp_dir, "s2_ndvi.tif")
+        async with Client(gis_mcp) as client:
+            res = get_result_data(
+                await client.call_tool(
+                    "compute_ndvi",
+                    {
+                        "source": src_path,
+                        "red_band_index": 1,
+                        "nir_band_index": 2,
+                        "destination": ndvi_path,
+                    },
+                )
+            )
+            assert res["status"] == "success"
+
+            with rasterio.open(ndvi_path) as out:
+                assert out.nodata == -9999.0
+                arr = out.read(1)
+                assert arr[0, 0] == -9999.0
+                assert arr[0, 1] == pytest.approx(0.6, abs=1e-5)
+                assert arr[1, 0] == pytest.approx(0.0, abs=1e-5)
+                assert arr[1, 1] == pytest.approx(0.6, abs=1e-5)
+
+            meta_res = get_result_data(
+                await client.call_tool("metadata_raster", {"path_or_url": ndvi_path})
+            )
+            assert meta_res["status"] == "success"
+            json.dumps(meta_res, allow_nan=False)
+
+            stats_res = get_result_data(
+                await client.call_tool("raster_band_statistics", {"source": ndvi_path})
+            )
+            assert stats_res["status"] == "success"
+            band_stats = stats_res["statistics"]["Band 1"]
+            assert band_stats["min"] == pytest.approx(0.0, abs=1e-5)
+            assert band_stats["max"] == pytest.approx(0.6, abs=1e-5)
+            assert band_stats["mean"] == pytest.approx(0.4, abs=1e-5)
+
+            with pytest.raises(Exception):
+                await client.call_tool(
+                    "compute_ndvi",
+                    {
+                        "source": src_path,
+                        "red_band_index": 99,
+                        "nir_band_index": 2,
+                        "destination": ndvi_path,
+                    },
+                )
     
     @pytest.mark.asyncio
     async def test_raster_algebra(self, sample_raster_file, temp_dir):

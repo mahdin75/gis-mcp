@@ -9,7 +9,7 @@ choose. Parameter names and types stay in the JSON schema.
 from __future__ import annotations
 
 DESCRIPTIONS = {
-    "read_file_gpd": "Summarize a vector file: row count, columns, CRS, bounds, and a 5-row preview that includes WKT. Pass include_geometry=false to omit geometry.",
+    "read_file_gpd": "Summarize a vector file or layer: row count, columns, CRS, bounds, available layers, and a 5-row preview including WKT. Pass include_geometry=false to omit geometry.",
     "append_gpd": "Vertically concatenate two vector files and save a shapefile.",
     "merge_gpd": "Attribute join of two vector files. Keeps the first file's geometry and uses an inner join on shared column names.",
     "overlay_gpd": "Spatial overlay of two vector files. how is intersection, union, identity, symmetric_difference, or difference.",

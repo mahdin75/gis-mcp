@@ -44,6 +44,66 @@ class TestIOOperations:
             assert result_data["status"] == "success"
             assert os.path.exists(output_path)
 
+    @pytest.mark.asyncio
+    async def test_read_file_gpd_multilayer_gpkg(self, temp_dir):
+        """Test listing, selecting, and validating layers in a multi-layer GeoPackage."""
+        from gis_mcp.gdf_cache import clear_cache, list_vector_layers
+
+        gpkg_path = os.path.join(temp_dir, "multi.gpkg")
+        buildings = gpd.GeoDataFrame(
+            {"b_id": [1, 2]},
+            geometry=[Point(0, 0), Point(1, 1)],
+            crs="EPSG:4326",
+        )
+        roads = gpd.GeoDataFrame(
+            {"r_name": ["Main", "Oak", "Pine"]},
+            geometry=[Point(2, 2), Point(3, 3), Point(4, 4)],
+            crs="EPSG:4326",
+        )
+        buildings.to_file(gpkg_path, layer="buildings", driver="GPKG")
+        roads.to_file(gpkg_path, layer="roads", driver="GPKG")
+
+        clear_cache()
+        try:
+            async with Client(gis_mcp) as client:
+                default_res = get_result_data(
+                    await client.call_tool("read_file_gpd", {"file_path": gpkg_path})
+                )
+                assert default_res["status"] == "success"
+                assert default_res["layer"] == "buildings"
+                assert default_res["available_layers"] == ["buildings", "roads"]
+                assert default_res["num_rows"] == 2
+                assert "b_id" in default_res["columns"]
+                assert "roads" in default_res["message"]
+
+                roads_res = get_result_data(
+                    await client.call_tool(
+                        "read_file_gpd", {"file_path": gpkg_path, "layer": "roads"}
+                    )
+                )
+                assert roads_res["status"] == "success"
+                assert roads_res["layer"] == "roads"
+                assert roads_res["available_layers"] == ["buildings", "roads"]
+                assert roads_res["num_rows"] == 3
+                assert "r_name" in roads_res["columns"]
+
+                err_res = get_result_data(
+                    await client.call_tool(
+                        "read_file_gpd", {"file_path": gpkg_path, "layer": "missing"}
+                    )
+                )
+                assert err_res["status"] == "error"
+                assert err_res["available_layers"] == ["buildings", "roads"]
+                assert "buildings" in err_res["message"]
+                assert "roads" in err_res["message"]
+        finally:
+            clear_cache()
+
+        bad_path = os.path.join(temp_dir, "not_a_vector.txt")
+        with open(bad_path, "w") as f:
+            f.write("plain text")
+        assert list_vector_layers(bad_path) == []
+
 
 class TestJoinAndMergeOperations:
     """Test join and merge operations."""

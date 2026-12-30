@@ -300,42 +300,74 @@ def metadata_raster(path_or_url: str) -> Dict[str, Any]:
 
         # Determine if the string is an HTTPS URL or a local file path
         if cleaned.lower().startswith("https://"):
-            # For HTTPS URLs, let Rasterio/GDAL handle remote access directly
-            dataset = rasterio.open(cleaned)
+            target_path = cleaned
         else:
-            # Treat as local filesystem path
             local_path = os.path.expanduser(cleaned)
-
-            # Verify that the file exists on disk
             if not os.path.isfile(local_path):
                 raise FileNotFoundError(f"Raster file not found at '{local_path}'.")
+            target_path = local_path
 
-            # Open the local file in read-only mode
-            dataset = rasterio.open(local_path)
+        with rasterio.open(target_path) as dataset:
+            band_dtypes = {i: dtype for i, dtype in zip(dataset.indexes, dataset.dtypes)}
+            dataset_crs = dataset.crs
+            crs_str = dataset_crs.to_string() if dataset_crs else None
+            transform_list = list(dataset.transform)
+            bounds = dataset.bounds
+            sidecar_files = [
+                f for f in dataset.files if f.lower().endswith(".aux.xml")
+            ]
 
-        # Build a mapping from band index to its data type (dtype)
-        band_dtypes = {i: dtype for i, dtype in zip(dataset.indexes, dataset.dtypes)}
+            meta: Dict[str, Any] = {
+                "name": dataset.name,                                       # Full URI or filesystem path
+                "mode": dataset.mode,                                       # Mode should be 'r' for read
+                "driver": dataset.driver,                                   # GDAL driver, e.g. "GTiff"
+                "width": dataset.width,                                     # Number of columns
+                "height": dataset.height,                                   # Number of rows
+                "count": dataset.count,                                     # Number of bands
+                "bounds": bounds,                                           # Show bounding box
+                "band_dtypes": band_dtypes,                                 # { band_index: dtype_string }
+                "no_data": dataset.nodatavals,                              # Number of NoData values in each band
+                "crs": crs_str,                                             # CRS as EPSG string or None
+                "transform": transform_list,                                # Affine transform coefficients (6 floats)
+                "georeferencing_source": "internal",
+                "georeferencing_conflict": False,
+            }
 
-        # Collect core metadata fields in simple Python types
-        meta: Dict[str, Any] = {
-            "name": dataset.name,                                       # Full URI or filesystem path
-            "mode": dataset.mode,                                       # Mode should be 'r' for read                                 
-            "driver": dataset.driver,                                   # GDAL driver, e.g. "GTiff"
-            "width": dataset.width,                                     # Number of columns
-            "height": dataset.height,                                   # Number of rows
-            "count": dataset.count,                                     # Number of bands
-            "bounds": dataset.bounds,                                   # Show bounding box
-            "band_dtypes": band_dtypes,                                 # { band_index: dtype_string }
-            "no_data": dataset.nodatavals,                              # Number of NoData values in each band
-            "crs": dataset.crs.to_string() if dataset.crs else None,    # CRS as EPSG string or None
-            "transform": list(dataset.transform),                       # Affine transform coefficients (6 floats)
-        }
+        message = f"Raster dataset opened successfully from '{cleaned}'."
+
+        if sidecar_files:
+            with rasterio.Env(GDAL_PAM_ENABLED="NO"):
+                with rasterio.open(target_path) as internal_ds:
+                    internal_crs = internal_ds.crs
+                    internal_crs_str = (
+                        internal_crs.to_string() if internal_crs else None
+                    )
+                    internal_transform = list(internal_ds.transform)
+                    internal_bounds = internal_ds.bounds
+
+            if (
+                internal_crs != dataset_crs
+                or internal_transform != transform_list
+                or internal_bounds != bounds
+            ):
+                meta["georeferencing_source"] = "sidecar_aux_xml"
+                meta["georeferencing_conflict"] = True
+                meta["sidecar_files"] = sidecar_files
+                meta["internal_georeferencing"] = {
+                    "crs": internal_crs_str,
+                    "transform": internal_transform,
+                    "bounds": list(internal_bounds),
+                }
+                message += (
+                    " Warning: sidecar .aux.xml overrides internal georeferencing "
+                    "(CRS, transform, or bounds differ from raster header)."
+                )
 
         # Return a success status along with metadata
         return {
             "status": "success",
             "metadata": meta,
-            "message": f"Raster dataset opened successfully from '{cleaned}'."
+            "message": message,
         }
 
     except Exception as e:
@@ -1108,12 +1140,45 @@ def compute_ndvi(
         dst_path = os.path.expanduser(destination.replace("`", ""))
 
         with rasterio.open(src_path) as src:
-            red = src.read(red_band_index).astype("float32")
-            nir = src.read(nir_band_index).astype("float32")
-            ndvi = (nir - red) / (nir + red + 1e-6)  # avoid division by zero
+            for idx in (red_band_index, nir_band_index):
+                if not 1 <= idx <= src.count:
+                    raise ValueError(
+                        f"Band index {idx} out of range for raster with {src.count} bands."
+                    )
+
+            def _read_scaled(band_idx: int):
+                band = src.read(band_idx, masked=True)
+                data = np.ma.getdata(band).astype("float64")
+                scaled = data * src.scales[band_idx - 1] + src.offsets[band_idx - 1]
+                return scaled, np.ma.getmaskarray(band)
+
+            red, red_mask = _read_scaled(red_band_index)
+            nir, nir_mask = _read_scaled(nir_band_index)
+            mask = red_mask | nir_mask
+            denom = nir + red
+
+            ndvi = np.zeros(red.shape, dtype="float32")
+            np.divide(
+                nir - red,
+                denom,
+                out=ndvi,
+                where=(~mask) & (denom != 0),
+                casting="unsafe",
+            )
 
             profile = src.profile.copy()
             profile.update(dtype="float32", count=1)
+            if np.any(mask) or src.nodata is not None:
+                if (
+                    src.nodata is not None
+                    and np.isfinite(src.nodata)
+                    and (src.nodata < -1.0 or src.nodata > 1.0)
+                ):
+                    out_nodata = float(src.nodata)
+                else:
+                    out_nodata = -9999.0
+                ndvi[mask] = out_nodata
+                profile["nodata"] = out_nodata
 
         os.makedirs(os.path.dirname(dst_path) or ".", exist_ok=True)
 
