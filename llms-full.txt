@@ -53,6 +53,9 @@ satellite imagery, visualization, and Google Cloud Storage.
 - [Storage Configuration](https://gis-mcp.com/storage-configuration/): The GIS MCP Server stores files used for reading, writing, and downloading geospatial data. Two storage backends are supported:
 - [HTTP Transport](https://gis-mcp.com/http-transport/): The GIS MCP server now supports both STDIO and HTTP transport modes, making it flexible for different deployment scenarios.
 - [Server Endpoints](https://gis-mcp.com/endpoints/): When running the GIS MCP server in HTTP or SSE transport mode, the following endpoints are available:
+- [Audit](https://gis-mcp.com/TOKEN_OPTIMIZATION_AUDIT/): This audit describes the GIS-MCP server as it behaved before the token-reduction changes in this branch. Measurements were taken from the registered FastMCP catalog (87 core too...
+- [Architecture](https://gis-mcp.com/TOKEN_OPTIMIZATION_ARCHITECTURE/): GIS-MCP is still one FastMCP server that calls Shapely, PyProj, GeoPandas, Rasterio, and PySAL. The token work changes what is advertised in tools/list and what a tool returns....
+- [Benchmark](https://gis-mcp.com/TOKEN_OPTIMIZATION_BENCHMARK/): Measured on the core catalog of 87 tools. Optional data and visualization tools are not in this count. The before snapshot is docs/benchmarks/baseline_summary.json, taken from t...
 
 ## GIS AI Agent
 
