@@ -12,7 +12,7 @@ It enables AI agents to perform geospatial analysis, spatial data processing, ve
 💻 **Source Code:** https://github.com/mahdin75/gis-mcp
 
 
-> **92+ GIS tools** across Shapely, GeoPandas, PyProj, Rasterio, PySAL, visualization, satellite imagery, climate, ecology, movement, and land-cover data.
+> **100+ GIS tools** across Shapely, GeoPandas, PyProj, Rasterio, terrain, geostatistics, PySAL, visualization, satellite imagery, climate, ecology, movement, and land-cover data.
 
 
 <br/>
@@ -41,7 +41,7 @@ It enables AI agents to perform geospatial analysis, spatial data processing, ve
   <br/>
 </div>
 
-> Current version is 0.17.0 (Beta):
+> Current version is 0.18.0 (Beta):
 >
 > We welcome contributions and developers to join us in building this project.
 
@@ -65,8 +65,10 @@ It enables AI agents to perform geospatial analysis, spatial data processing, ve
 - [Available Functions](#-available-functions)
   - [Shapely Functions](#-shapely-functions-29-total)
   - [PyProj Functions](#-pyproj-functions-13-total)
-  - [GeoPandas Functions](#-geopandas-functions-13-total)
+  - [GeoPandas Functions](#-geopandas-functions-12-total)
   - [Rasterio Functions](#-rasterio-functions-20-total)
+  - [Terrain Functions](#-terrain-functions-6-total)
+  - [Geostatistics Functions](#-geostatistics-functions-4-total)
   - [PySAL Functions](#-pysal-functions-18-total)
   - [Visualization Functions](#-visualization-functions-2-total)
     - [Static Map Functions](#-static-map-functions-1-total)
@@ -262,6 +264,14 @@ This will install additional dependencies:
 
 - `folium>=0.15.0` - For creating interactive web maps
 - `pydeck>=0.9.0` - For advanced 3D visualizations
+
+#### Install with Kriging
+
+```bash
+uv pip install gis-mcp[geostatistics]
+```
+
+This installs `pykrige` for Ordinary and Universal Kriging.
 
 5. Start the server:
 
@@ -568,7 +578,7 @@ This section provides a comprehensive list of all available functions organized 
 - `calculate_geodetic_point` - Calculate point at distance/azimuth
 - `calculate_geodetic_area` - Calculate area on ellipsoid
 
-### 🔷 GeoPandas Functions (13 total)
+### 🔷 GeoPandas Functions (12 total)
 
 **I/O Operations:**
 
@@ -586,6 +596,7 @@ This section provides a comprehensive list of all available functions organized 
 **Spatial Operations:**
 
 - `clip_vector` - Clip geometries
+- `split_vector` - Split polygons or lines with another layer
 - `sjoin_gpd` - Spatial joins
 - `sjoin_nearest_gpd` - Nearest neighbor spatial joins
 - `point_in_polygon` - Point-in-polygon tests
@@ -613,6 +624,8 @@ This section provides a comprehensive list of all available functions organized 
 - `raster_algebra` - Mathematical operations on bands
 - `concat_bands` - Combine single-band rasters
 - `weighted_band_sum` - Weighted band combination
+- `mosaic_rasters` - Mosaic rasters onto one grid
+- `raster_calculator` - Evaluate a raster map-algebra expression
 
 **Advanced Analysis:**
 
@@ -621,6 +634,26 @@ This section provides a comprehensive list of all available functions organized 
 - `focal_statistics` - Moving window statistics
 - `hillshade` - Generate hillshade from DEM
 - `write_raster` - Write array to raster file
+
+### 🔷 Terrain Functions (6 total)
+
+- `slope` - Slope from an elevation raster
+- `aspect` - Aspect from an elevation raster
+- `contour_lines` - Contour lines from an elevation raster
+- `viewshed` - Binary viewshed from an observer location
+- `terrain_ruggedness_index` - Riley Terrain Ruggedness Index
+- `topographic_position_index` - Topographic Position Index
+
+Hillshade remains available as `hillshade`.
+
+### 🔷 Geostatistics Functions (4 total)
+
+Install Kriging with `pip install gis-mcp[geostatistics]`.
+
+- `interpolate_idw` - Inverse Distance Weighting interpolation
+- `interpolate_spline` - Radial basis spline interpolation
+- `interpolate_kriging` - Ordinary or Universal Kriging
+- `variogram_analysis` - Empirical variogram and model fit
 
 ### 🔷 PySAL Functions (18 total)
 
@@ -713,7 +746,7 @@ This section provides a comprehensive list of all available functions organized 
 
 - `download_satellite_imagery` – Download and stack bands from STAC items (e.g., Sentinel-2, Landsat), with optional crop and reprojection
 
-**Total Functions Available: 92**
+**Total Functions Available: 101** in the default install, plus optional visualization and data-download tools.
 
 ## 🛠 Client Development
 

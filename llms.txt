@@ -6,7 +6,7 @@ Install with `pip install gis-mcp`. Default transport is STDIO (`gis-mcp`).
 HTTP and SSE are also supported (`/mcp` or `/sse`; storage at `/storage`).
 Docker serves HTTP on port 9010. Optional extras: `[visualize]`,
 `[administrative-boundaries]`, `[climate]`, `[ecology]`, `[movement]`,
-`[land-cover]`, `[satellite-imagery]`, `[gcp]`.
+`[land-cover]`, `[satellite-imagery]`, `[gcp]`, `[geostatistics]`.
 
 GIS MCP exposes Shapely, GeoPandas, Rasterio, PyProj, and PySAL as MCP
 tools so agents run real geospatial operations instead of invented math.

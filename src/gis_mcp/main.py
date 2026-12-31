@@ -71,6 +71,10 @@ from . import (
     rasterio_functions,
     pyproj_functions,
     pysal_functions,
+    vector_analysis,
+    raster_analysis,
+    terrain_functions,
+    geostatistics_functions,
 )
 
 # Import storage endpoints to register HTTP routes (for HTTP/SSE transport)
@@ -101,6 +105,7 @@ def main():
         help=(
             "Comma-separated tool groups to expose. "
             "Groups: geometry, vector, raster, crs, statistics, io, visualize, "
+            "terrain, geostatistics, "
             "boundaries, climate, ecology, movement, satellite, landcover. "
             "Default: all. Overrides GIS_MCP_MODULES."
         ),

@@ -65,6 +65,19 @@ DESCRIPTIONS = {
     "download_street_network": "Download a street network with OSMnx and save GraphML. network_type is drive, walk, or bike.",
     "calculate_shortest_path": "Shortest path on a saved street network. origin and destination are (latitude, longitude). Pass max_nodes to cap the node list.",
     "get_coordinates": "List coordinates of a point or line. precision rounds values. max_coords and offset page long lines.",
+    "split_vector": "Split polygons or lines with a line or polygon layer and keep the original attributes.",
+    "mosaic_rasters": "Mosaic rasters onto one grid. method is first, last, min, max, or mean.",
+    "raster_calculator": "Evaluate a raster expression with named inputs, for example (nir-red)/(nir+red), and save the result.",
+    "slope": "Compute slope from an elevation raster. units is degrees or percent.",
+    "aspect": "Compute aspect in degrees clockwise from north. Flat cells are -1.",
+    "contour_lines": "Generate contour lines from an elevation raster and save them as vector features.",
+    "viewshed": "Compute a binary viewshed from an observer x,y on an elevation raster.",
+    "terrain_ruggedness_index": "Compute Riley Terrain Ruggedness Index from an elevation raster.",
+    "topographic_position_index": "Compute Topographic Position Index as elevation minus the neighborhood mean.",
+    "interpolate_idw": "Interpolate point values with Inverse Distance Weighting and save a raster.",
+    "interpolate_spline": "Interpolate point values with a radial basis spline and save a raster.",
+    "interpolate_kriging": "Interpolate points with ordinary or universal kriging. Requires gis-mcp[geostatistics].",
+    "variogram_analysis": "Compute an empirical variogram from point samples and fit a model.",
 }
 
 

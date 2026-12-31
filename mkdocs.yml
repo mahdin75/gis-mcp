@@ -119,6 +119,9 @@ nav:
                   - append_gpd: api/geopandas/append_gpd.md
                   - clip_vector: api/geopandas/clip_vector.md
                   - dissolve_gpd: api/geopandas/dissolve_gpd.md
+              - Vector Analysis:
+                  - Overview: api/vector/README.md
+                  - split_vector: api/vector/split_vector.md
                   - explode_gpd: api/geopandas/explode_gpd.md
                   - merge_gpd: api/geopandas/merge_gpd.md
                   - overlay_gpd: api/geopandas/overlay_gpd.md
@@ -146,8 +149,24 @@ nav:
                   - resample_raster: api/rasterio/resample_raster.md
                   - tile_raster: api/rasterio/tile_raster.md
                   - weighted_band_sum: api/rasterio/weighted_band_sum.md
+                  - mosaic_rasters: api/rasterio/mosaic_rasters.md
+                  - raster_calculator: api/rasterio/raster_calculator.md
                   - write_raster: api/rasterio/write_raster.md
                   - zonal_statistics: api/rasterio/zonal_statistics.md
+              - Terrain:
+                  - Overview: api/terrain/README.md
+                  - slope: api/terrain/slope.md
+                  - aspect: api/terrain/aspect.md
+                  - contour_lines: api/terrain/contour_lines.md
+                  - viewshed: api/terrain/viewshed.md
+                  - terrain_ruggedness_index: api/terrain/terrain_ruggedness_index.md
+                  - topographic_position_index: api/terrain/topographic_position_index.md
+              - Geostatistics:
+                  - Overview: api/geostatistics/README.md
+                  - interpolate_idw: api/geostatistics/interpolate_idw.md
+                  - interpolate_spline: api/geostatistics/interpolate_spline.md
+                  - interpolate_kriging: api/geostatistics/interpolate_kriging.md
+                  - variogram_analysis: api/geostatistics/variogram_analysis.md
               - PySAL:
                   - Overview: api/pysal/README.md
                   - morans_i: api/pysal/morans_i.md
@@ -179,6 +198,7 @@ nav:
           - CRS, Area & Distance Analysis: examples/crs_area_distance_analysis.md
           - Movement Analysis: examples/movement_example.md
           - Climate Data: examples/climate_data_example.md
+          - Priority 1 Analysis: examples/priority1_analysis.md
       - Contributing: contributing.md
       - Related MCP Servers: related-mcp-servers.md
   - Support:

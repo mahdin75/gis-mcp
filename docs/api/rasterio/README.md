@@ -20,3 +20,5 @@ More tools:
 - [raster_algebra](raster_algebra.md)
 - [concat_bands](concat_bands.md)
 - [weighted_band_sum](weighted_band_sum.md)
+- [mosaic_rasters](mosaic_rasters.md)
+- [raster_calculator](raster_calculator.md)

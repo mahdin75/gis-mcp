@@ -56,6 +56,7 @@ VECTOR = {
     "sjoin_nearest_gpd",
     "point_in_polygon",
     "write_file_gpd",
+    "split_vector",
 }
 
 RASTER = {
@@ -77,6 +78,25 @@ RASTER = {
     "raster_algebra",
     "concat_bands",
     "weighted_band_sum",
+    "mosaic_rasters",
+    "raster_calculator",
+}
+
+TERRAIN = {
+    "slope",
+    "aspect",
+    "contour_lines",
+    "viewshed",
+    "terrain_ruggedness_index",
+    "topographic_position_index",
+    "hillshade",
+}
+
+GEOSTATISTICS = {
+    "interpolate_idw",
+    "interpolate_spline",
+    "interpolate_kriging",
+    "variogram_analysis",
 }
 
 CRS = {
@@ -127,6 +147,8 @@ GROUPS = {
     "geometry": GEOMETRY,
     "vector": VECTOR,
     "raster": RASTER,
+    "terrain": TERRAIN,
+    "geostatistics": GEOSTATISTICS,
     "crs": CRS,
     "statistics": STATISTICS,
     "io": IO,
@@ -149,7 +171,11 @@ RESOURCE_GROUPS = {
     "gis://operations/shapely_util": "geometry",
     "gis://geopandas/io": "vector",
     "gis://geopandas/joins": "vector",
+    "gis://vector/analysis": "vector",
     "gis://operation/rasterio": "raster",
+    "gis://raster/analysis": "raster",
+    "gis://terrain/operations": "terrain",
+    "gis://geostatistics/operations": "geostatistics",
     "gis://crs/transformations": "crs",
     "gis://crs/info": "crs",
     "gis://crs/geodetic": "crs",
