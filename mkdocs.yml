@@ -20,6 +20,7 @@ theme:
 nav:
   - HOME: index.md
   - Getting Started: getting-started.md
+  - Remote GIS-MCP: remote.md
   - Architecture: architecture.md
   - Vibe Coding: vibe-coding.md
   - DOCUMENTATIONS:

@@ -6,6 +6,7 @@ It enables AI agents to perform geospatial analysis, spatial data processing, ve
 
 🌐 **Official Documentation:** https://gis-mcp.com
 
+☁️ **Remote GIS-MCP (no local install):** https://remote.gis-mcp.com
 
 📦 **PyPI:** https://pypi.org/project/gis-mcp/ 
 
@@ -45,6 +46,16 @@ It enables AI agents to perform geospatial analysis, spatial data processing, ve
 >
 > We welcome contributions and developers to join us in building this project.
 
+## ☁️ Remote GIS-MCP
+
+Want GIS tools in ChatGPT, Claude, Gemini, or Cursor **without installing anything**? Use the hosted engine at **[remote.gis-mcp.com](https://remote.gis-mcp.com)**.
+
+1. Create an account on the site.
+2. Connect your client. ChatGPT uses OAuth. Other clients use an API key.
+3. Point the client at `https://api.remote.gis-mcp.com/mcp`.
+
+The Free plan includes monthly credits. Setup for each client is on the website: **[remote.gis-mcp.com/docs](https://remote.gis-mcp.com/docs)**.
+
 ## 🎥 Demo
 
 <div align="center">
@@ -54,6 +65,7 @@ It enables AI agents to perform geospatial analysis, spatial data processing, ve
 ## 📋 Table of Contents
 
 - [Features](#-features)
+- [Remote GIS-MCP](#-remote-gis-mcp)
 - [Storage](#-storage)
 - [Prerequisites](#-prerequisites)
 - [Vibe Coding](#vibe-coding)
