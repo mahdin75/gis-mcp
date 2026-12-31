@@ -27,7 +27,12 @@ This section contains practical, step-by-step examples for using GIS MCP Server 
   - Download, visualize, and analyze climate raster data (e.g., Temperature) using GIS MCP Server & Claude Desktop.
   - Learn how to clip rasters, calculate zonal statistics, and export results for further analysis.
 
-- [**Example 5: Build Your First GIS AI Agent**](../gis-ai-agent/README.md)
+- [**Example 5: Priority 1 Analysis (interpolation, split, mosaic, terrain)**](priority1_analysis.md)
+
+  - Interpolate point samples, split polygons, mosaic rasters, and derive slope, contours, and viewshed.
+  - Shows both Python library calls and MCP tool use.
+
+- [**Example 6: Build Your First GIS AI Agent**](../gis-ai-agent/README.md)
 
   - Create your own AI agent from scratch using the GIS MCP Server.
   - Start with the [Agent Tutorials overview](../gis-ai-agent/README.md), [agent architecture](../gis-ai-agent/architecture.md), and [best practices](../gis-ai-agent/best-practices.md).

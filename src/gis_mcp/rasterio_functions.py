@@ -30,6 +30,8 @@ def get_rasterio_operations() -> Dict[str, List[str]]:
             "reclassify_raster",
             "focal_statistics",
             "hillshade",
+            "mosaic_rasters",
+            "raster_calculator",
             "write_raster"
         ]
     }
@@ -127,16 +129,26 @@ def reclassify_raster(raster_path: str, reclass_map: dict, output_path: str) -> 
     try:
         import rasterio
         import numpy as np
+        from .analysis_common import parse_reclass_map
+
         with rasterio.open(raster_path) as src:
-            data = src.read(1)
             profile = src.profile.copy()
-            reclass_data = np.copy(data)
-            for old, new in reclass_map.items():
-                reclass_data[data == old] = new
-        output_path_resolved = resolve_path(output_path, relative_to_storage=True)
-        output_path_resolved.parent.mkdir(parents=True, exist_ok=True)
-        with rasterio.open(str(output_path_resolved), "w", **profile) as dst:
-            dst.write(reclass_data, 1)
+            nodata = src.nodata
+            exact, ranges = parse_reclass_map(reclass_map)
+            output_path_resolved = resolve_path(output_path, relative_to_storage=True)
+            output_path_resolved.parent.mkdir(parents=True, exist_ok=True)
+            with rasterio.open(str(output_path_resolved), "w", **profile) as dst:
+                for _, window in src.block_windows(1):
+                    data = src.read(1, window=window)
+                    reclass_data = np.copy(data)
+                    for old, new in exact.items():
+                        reclass_data[data == old] = new
+                    for start, end, new in ranges:
+                        mask = (data >= start) & (data <= end)
+                        if nodata is not None:
+                            mask &= data != nodata
+                        reclass_data[mask] = new
+                    dst.write(reclass_data, 1, window=window)
         return {
             "status": "success",
             "message": f"Raster reclassified and saved to '{output_path_resolved}'.", 
@@ -161,22 +173,40 @@ def focal_statistics(raster_path: str, statistic: str, size: int = 3, output_pat
     try:
         import rasterio
         import numpy as np
-        from scipy.ndimage import generic_filter
+        try:
+            from scipy.ndimage import generic_filter
+        except ImportError as exc:
+            raise ImportError(
+                "scipy is required for focal_statistics. Install it with: pip install gis-mcp"
+            ) from exc
+        if size < 1 or size % 2 == 0:
+            raise ValueError("size must be a positive odd integer.")
         with rasterio.open(raster_path) as src:
-            data = src.read(1)
+            data = src.read(1).astype("float64")
             profile = src.profile.copy()
+            nodata = src.nodata
+            mask = np.zeros(data.shape, dtype=bool)
+            if nodata is not None:
+                mask = data == nodata
+                data = data.copy()
+                data[mask] = np.nan
             func = None
             if statistic == "mean":
-                func = np.mean
+                func = np.nanmean
             elif statistic == "min":
-                func = np.min
+                func = np.nanmin
             elif statistic == "max":
-                func = np.max
+                func = np.nanmax
             elif statistic == "std":
-                func = np.std
+                func = np.nanstd
             else:
                 raise ValueError(f"Unsupported statistic: {statistic}")
-            filtered = generic_filter(data, func, size=size, mode='nearest')
+            filtered = generic_filter(data, func, size=size, mode="nearest")
+            if nodata is not None:
+                filtered = np.where(mask | ~np.isfinite(filtered), nodata, filtered)
+            else:
+                filtered = np.where(np.isfinite(filtered), filtered, 0)
+            filtered = filtered.astype(profile["dtype"])
         if output_path:
             output_path_resolved = resolve_path(output_path, relative_to_storage=True)
             output_path_resolved.parent.mkdir(parents=True, exist_ok=True)

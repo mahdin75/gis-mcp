@@ -23,6 +23,7 @@ def get_geopandas_io() -> Dict[str, List[str]]:
             "dissolve_gpd",
             "explode_gpd",
             "clip_vector",
+            "split_vector",
             "write_file_gpd"
         ]
     }
@@ -215,9 +216,17 @@ def overlay_gpd(gdf1_path: str, gdf2_path: str, how: str = "intersection", outpu
     try:
         gdf1 = read_vector(gdf1_path)
         gdf2 = read_vector(gdf2_path)
+        if gdf1.crs is None or gdf2.crs is None:
+            raise ValueError("Both overlay inputs must have a CRS.")
         if gdf1.crs != gdf2.crs:
             gdf2 = gdf2.to_crs(gdf1.crs)
+        gdf1 = gdf1.copy()
+        gdf2 = gdf2.copy()
+        gdf1["geometry"] = gdf1.geometry.make_valid()
+        gdf2["geometry"] = gdf2.geometry.make_valid()
         result = gpd.overlay(gdf1, gdf2, how=how)
+        if result.empty:
+            result = result.set_crs(gdf1.crs, allow_override=True)
         if output_path:
             output_path_resolved = resolve_path(output_path, relative_to_storage=True)
             output_path_resolved.parent.mkdir(parents=True, exist_ok=True)
@@ -261,7 +270,11 @@ def dissolve_gpd(gdf_path: str, by: str = None, output_path: str = None, max_fea
     """
     try:
         gdf = read_vector(gdf_path)
+        if gdf.crs is None:
+            raise ValueError("Input layer has no CRS.")
         result = gdf.dissolve(by=by)
+        if by is not None:
+            result = result.reset_index()
         if output_path:
             output_path_resolved = resolve_path(output_path, relative_to_storage=True)
             output_path_resolved.parent.mkdir(parents=True, exist_ok=True)
@@ -349,9 +362,17 @@ def clip_vector(gdf_path: str, clip_path: str, output_path: str = None, max_feat
     try:
         gdf = read_vector(gdf_path)
         clip_gdf = read_vector(clip_path)
+        if gdf.crs is None or clip_gdf.crs is None:
+            raise ValueError("Clip inputs must have a CRS.")
         if gdf.crs != clip_gdf.crs:
             clip_gdf = clip_gdf.to_crs(gdf.crs)
+        gdf = gdf.copy()
+        clip_gdf = clip_gdf.copy()
+        gdf["geometry"] = gdf.geometry.make_valid()
+        clip_gdf["geometry"] = clip_gdf.geometry.make_valid()
         result = gpd.clip(gdf, clip_gdf)
+        if result.empty:
+            result = result.set_crs(gdf.crs, allow_override=True)
         if output_path:
             output_path_resolved = resolve_path(output_path, relative_to_storage=True)
             output_path_resolved.parent.mkdir(parents=True, exist_ok=True)

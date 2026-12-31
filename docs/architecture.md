@@ -105,7 +105,7 @@ flowchart TB
 | --------- | ---- |
 | **Transports** | `stdio` for desktop MCP clients; `HTTP` / `SSE` for remote agents and REST-style storage access |
 | **FastMCP core** | Registers tools and handles MCP protocol messages |
-| **Analysis tools** | Geometry, CRS, vector/raster processing, spatial statistics |
+| **Analysis tools** | Geometry, CRS, vector/raster processing, terrain, interpolation, spatial statistics |
 | **Data gathering** | Download / fetch workflows (climate, ecology, OSM networks, imagery, boundaries, …) |
 | **Visualization** | Static maps and interactive web maps |
 | **Storage adapters** | Local disk (default) or GCS bucket when you configure GCP |

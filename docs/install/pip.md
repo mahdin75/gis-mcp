@@ -19,6 +19,16 @@ uv venv --python=3.10
 uv pip install gis-mcp
 ```
 
+### Install with geostatistics (Kriging)
+
+```bash
+uv pip install gis-mcp[geostatistics]
+```
+
+This installs `pykrige` for Ordinary and Universal Kriging. IDW, spline, and variogram tools work with the core install.
+
+Vector split, raster mosaic/calculator, and terrain tools are included in the default install. The extras `vector-analysis`, `raster-analysis`, and `terrain` are documented aliases and do not add packages.
+
 ### Install with visualization features
 
 To install with visualization capabilities (Folium and PyDeck for interactive maps):

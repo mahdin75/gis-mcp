@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "gis-mcp"
-version = "0.17.0"
+version = "0.18.0"
 description = "A Model Context Protocol (MCP) server implementation for GIS operations using GIS libraries"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -45,7 +45,8 @@ dependencies = [
     "spreg==1.8.3",
     "pillow>=10.0.0",
     "giddy>=2.3.6",
-    "pyyaml>=6.0"
+    "pyyaml>=6.0",
+    "scipy>=1.10,<1.14"
 ]
 
 [project.optional-dependencies]
@@ -86,6 +87,16 @@ visualize = [
     "pydeck>=0.9.0",
 ]
 
+geostatistics = [
+    "pykrige>=1.7.0",
+]
+
+vector-analysis = []
+
+raster-analysis = []
+
+terrain = []
+
 gcp = [
     "google-cloud-storage>=2.14.0",
 ]
@@ -94,6 +105,7 @@ test = [
     "pytest>=7.4.0",
     "pytest-cov>=4.1.0",
     "pytest-asyncio>=0.21.0",
+    "pykrige>=1.7.0",
 ]
 
 all = [
@@ -109,6 +121,7 @@ all = [
     "folium>=0.15.0",
     "pydeck>=0.9.0",
     "google-cloud-storage>=2.14.0",
+    "pykrige>=1.7.0",
 ]
 
 [project.scripts]
